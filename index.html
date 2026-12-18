@@ -163,6 +163,48 @@ body{
 .pill-circle.send-ready{background:linear-gradient(135deg,#9f1628,#d4243b);color:#fff}
 .composer-pill input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--text);font-size:14px;padding:6px;direction:rtl;text-align:right}
 .composer-pill input::placeholder{color:#8f7c78}
+.attach-menu{
+  position:absolute;bottom:calc(100% + 6px);left:12px;z-index:40;
+  min-width:190px;padding:7px;border-radius:16px;
+  background:rgba(22,12,17,.96);border:1px solid rgba(212,175,55,.35);
+  box-shadow:0 12px 30px rgba(0,0,0,.62);backdrop-filter:blur(14px);
+  display:flex;flex-direction:column;gap:4px;animation:dockIn .16s ease;
+}
+.attach-menu[hidden]{display:none!important}
+.attach-opt{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:9px 11px;border:none;border-radius:11px;cursor:pointer;
+  background:transparent;color:var(--text);font-family:inherit;font-size:13px;
+  text-align:right;transition:background .15s,color .15s;
+}
+.attach-opt:hover,.attach-opt:active{background:rgba(201,42,62,.24);color:#fff}
+.attach-opt svg{flex-shrink:0;color:var(--gold)}
+.attach-preview{
+  display:flex;align-items:center;gap:9px;margin:0 2px 8px;padding:7px 10px;
+  border-radius:14px;background:rgba(24,13,18,.92);
+  border:1px solid rgba(212,175,55,.32);font-size:12px;color:var(--text);
+}
+.attach-preview[hidden]{display:none!important}
+.attach-preview img{width:42px;height:42px;object-fit:cover;border-radius:9px;border:1px solid rgba(212,175,55,.4);flex-shrink:0}
+.attach-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.attach-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#f5e6dc}
+.attach-toggle{
+  align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:11px;cursor:pointer;
+  font-family:inherit;border:1px solid rgba(180,160,155,.35);
+  background:rgba(40,28,34,.85);color:#d7c6c0;transition:all .15s;
+}
+.attach-toggle.save-on{
+  border-color:var(--gold);background:rgba(201,42,62,.35);color:#ffe7b3;
+}
+.attach-remove{
+  width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);color:#e0c9c3;cursor:pointer;flex-shrink:0;
+}
+.img-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.img-act-btn{
+  text-decoration:none;padding:4px 10px;font-size:12px;display:inline-flex;
+  align-items:center;gap:4px;cursor:pointer;
+}
 
 /* ===== 2. HERA LIVE VIEW ===== */
 #view-live{
@@ -521,6 +563,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
     </div>
 
     <div class="composer-wrap">
+      <div id="attachPreview" class="attach-preview" hidden></div>
       <div class="composer-pill">
         <button id="micOrSendBtn" class="pill-circle" title="ميكروفون / إرسال">
           <svg id="micIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -531,8 +574,31 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
           </svg>
         </button>
         <input id="msgInput" type="text" placeholder="اكتب ما تريد قوله لهيرا..." autocomplete="off">
-        <button id="plusActionBtn" class="pill-circle" title="شريط الرموز">+</button>
+        <button id="plusActionBtn" class="pill-circle" title="إرفاق صورة أو كاميرا أو ملف">+</button>
       </div>
+      <div id="attachMenu" class="attach-menu" hidden>
+        <button type="button" id="optGalleryBtn" class="attach-opt">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
+          </svg>
+          <span>إضافة صورة</span>
+        </button>
+        <button type="button" id="optCameraBtn" class="attach-opt">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+          </svg>
+          <span>فتح الكاميرا</span>
+        </button>
+        <button type="button" id="optFileBtn" class="attach-opt">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span>إرفاق ملف</span>
+        </button>
+      </div>
+      <input id="chatGalleryInput" type="file" accept="image/*" hidden>
+      <input id="chatCameraInput" type="file" accept="image/*" capture="environment" hidden>
+      <input id="chatFileInput" type="file" accept=".txt,.md,.py,.js,.ts,.json,.csv,.html,.css,.xml,.yaml,.yml,.log,.pdf,.docx,.sql,.sh,.ini,.cfg" hidden>
     </div>
   </div>
 </section>
@@ -2011,22 +2077,7 @@ function addMsg(role, who, text, save = true, imageUrl = null) {
   const sb = div.querySelector('[data-say]');
   if (sb) sb.onclick = () => speakReply(text, true);
   if (typeof imageUrl === 'string' && (imageUrl.startsWith('data:image/') || imageUrl.startsWith('https://'))) {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start';
-    const img = document.createElement('img');
-    img.src = imageUrl;
-    img.alt = 'لوحة من هيرا';
-    img.style.cssText = 'max-width:100%;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
-    img.onclick = () => window.open(imageUrl, '_blank');
-    const dl = document.createElement('a');
-    dl.href = imageUrl;
-    dl.download = 'hera_art_' + Date.now() + '.jpg';
-    dl.className = 'mini-btn';
-    dl.textContent = '💾 حفظ الصورة';
-    dl.style.cssText = 'text-decoration:none;padding:4px 10px;font-size:12px;display:inline-block';
-    wrap.appendChild(img);
-    wrap.appendChild(dl);
-    div.appendChild(wrap);
+    attachImageToBubble(div, imageUrl, {role, caption: text});
   }
   $('chatMessages').appendChild(div); $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
   updateEmblemDim();
@@ -2057,31 +2108,196 @@ function loadHistory() {
   JSON.parse(localStorage.getItem('hera_chat_hist') || '[]').forEach(m => addMsg(m.role, m.who, m.text, false, m.image || null));
   updateEmblemDim();
 }
+let pendingAttach = null; // {type:'image', dataUrl, name, saveVisual:false} | {type:'file', name, mime, size, data_b64}
+
+function toggleAttachMenu(force) {
+  const m = $('attachMenu');
+  if (!m) return;
+  const open = typeof force === 'boolean' ? force : m.hidden;
+  m.hidden = !open;
+}
+
+function clearPendingAttach() {
+  pendingAttach = null;
+  const p = $('attachPreview');
+  if (p) { p.innerHTML = ''; p.hidden = true; }
+  ['chatGalleryInput', 'chatCameraInput', 'chatFileInput'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+  updateInputIcon();
+}
+
+function renderAttachPreview() {
+  const p = $('attachPreview');
+  if (!p) return;
+  if (!pendingAttach) { p.innerHTML = ''; p.hidden = true; updateInputIcon(); return; }
+  p.hidden = false;
+  if (pendingAttach.type === 'image') {
+    const isSave = !!pendingAttach.saveVisual;
+    p.innerHTML = `
+      <img src="${pendingAttach.dataUrl}" alt="معاينة">
+      <div class="attach-meta">
+        <div class="attach-name">${esc(pendingAttach.name || 'صورة مرفقة')}</div>
+        <button type="button" id="toggleVisualSaveBtn" class="attach-toggle ${isSave ? 'save-on' : ''}">
+          ${isSave ? '🧠 حفظ بالبصرية' : '🔒 مؤقتة (نص فقط)'}
+        </button>
+      </div>
+      <button type="button" id="removeAttachBtn" class="attach-remove" title="إزالة">✕</button>
+    `;
+    $('toggleVisualSaveBtn').onclick = () => {
+      pendingAttach.saveVisual = !pendingAttach.saveVisual;
+      renderAttachPreview();
+      toast(pendingAttach.saveVisual ? 'ستُحفظ هذه الصورة في الذاكرة البصرية' : 'صورة مؤقتة — نص فقط (لن تُحفظ بالبصرية)');
+    };
+  } else {
+    const kb = Math.max(1, Math.round((pendingAttach.size || 0) / 1024));
+    p.innerHTML = `
+      <span style="font-size:22px;line-height:1">📎</span>
+      <div class="attach-meta">
+        <div class="attach-name">${esc(pendingAttach.name)}</div>
+        <div style="font-size:11px;color:var(--muted)">ملف مرفق (${kb} KB) — قراءة نصية فقط</div>
+      </div>
+      <button type="button" id="removeAttachBtn" class="attach-remove" title="إزالة">✕</button>
+    `;
+  }
+  $('removeAttachBtn').onclick = clearPendingAttach;
+  updateInputIcon();
+}
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذّر قراءة الصورة'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(reader.result);
+      img.onload = () => {
+        const maxSide = 1280;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        try { resolve(cv.toDataURL('image/jpeg', 0.82)); }
+        catch { resolve(reader.result); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePickedImage(file) {
+  if (!file) return;
+  toggleAttachMenu(false);
+  try {
+    const dataUrl = await compressImageFile(file);
+    pendingAttach = {type: 'image', dataUrl, name: file.name || 'صورة', saveVisual: false};
+    renderAttachPreview();
+  } catch (e) { toast('تعذّر تجهيز الصورة.'); }
+}
+
+function handlePickedFile(file) {
+  if (!file) return;
+  toggleAttachMenu(false);
+  if (file.size > 5.5 * 1024 * 1024) { toast('الحد الأقصى لحجم الملف 5.5 ميجابايت.'); return; }
+  const reader = new FileReader();
+  reader.onerror = () => toast('تعذّر قراءة الملف.');
+  reader.onload = () => {
+    const res = String(reader.result || '');
+    const b64 = res.includes(',') ? res.split(',', 2)[1] : res;
+    pendingAttach = {type: 'file', name: file.name, mime: file.type || '', size: file.size || 0, data_b64: b64};
+    renderAttachPreview();
+  };
+  reader.readAsDataURL(file);
+}
+
 function updateInputIcon() {
-  const has = $('msgInput').value.trim().length > 0;
+  const has = $('msgInput').value.trim().length > 0 || !!pendingAttach;
   $('micIcon').style.display = has ? 'none' : 'block';
   $('sendIcon').style.display = has ? 'block' : 'none';
   $('micOrSendBtn').classList.toggle('send-ready', has);
 }
-function attachImageToBubble(div, imageUrl) {
+
+async function emailBubbleImage(btn, imageUrl, caption) {
+  const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = '⏳ جارٍ الإرسال...';
+  try {
+    const r = await fetch(base + '/api/email_image', {
+      method: 'POST',
+      headers: authHeaders({'Content-Type': 'application/json'}),
+      body: JSON.stringify({image: imageUrl, caption: caption || 'لوحة من هيرا'})
+    });
+    const d = await r.json();
+    if (r.ok && d.ok) { btn.textContent = '✉ أُرسلت للبريد'; toast('أُرسلت الصورة إلى بريدك الإلكتروني ✉'); }
+    else { btn.textContent = orig; btn.disabled = false; toast(d.error || 'تعذّر إرسال البريد.'); }
+  } catch { btn.textContent = orig; btn.disabled = false; toast('تعذّر الاتصال بالسيرفر.'); }
+}
+
+async function saveBubbleToVisual(btn, imageUrl, caption) {
+  const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = '⏳ جارٍ الحفظ...';
+  try {
+    const r = await fetch(base + '/api/save_visual_memory', {
+      method: 'POST',
+      headers: authHeaders({'Content-Type': 'application/json'}),
+      body: JSON.stringify({image: imageUrl, caption: caption || 'صورة محفوظة من التطبيق'})
+    });
+    const d = await r.json();
+    if (r.ok && d.ok) { btn.textContent = '✓ محفوظة بالبصرية'; toast(`حُفظت في الذاكرة البصرية (#${d.id || ''})`); }
+    else { btn.textContent = orig; btn.disabled = false; toast(d.error || 'تعذّر الحفظ.'); }
+  } catch { btn.textContent = orig; btn.disabled = false; toast('تعذّر الاتصال بالسيرفر.'); }
+}
+
+function attachImageToBubble(div, imageUrl, opts = {}) {
+  const role = opts.role || 'hera';
+  const caption = opts.caption || '';
+  const alreadySaved = !!opts.alreadySaved;
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start';
   const img = document.createElement('img');
   img.src = imageUrl;
-  img.alt = 'لوحة من هيرا';
-  img.style.cssText = 'max-width:100%;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
+  img.alt = role === 'user' ? 'صورة مرفقة' : 'لوحة من هيرا';
+  img.style.cssText = 'max-width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
   img.onclick = () => window.open(imageUrl, '_blank');
-  const dl = document.createElement('a');
-  dl.href = imageUrl;
-  dl.download = 'hera_art_' + Date.now() + '.jpg';
-  dl.className = 'mini-btn';
-  dl.textContent = '💾 حفظ الصورة';
-  dl.style.cssText = 'text-decoration:none;padding:4px 10px;font-size:12px;display:inline-block';
   wrap.appendChild(img);
-  wrap.appendChild(dl);
+
+  const actions = document.createElement('div');
+  actions.className = 'img-actions';
+  if (role === 'hera') {
+    const dl = document.createElement('a');
+    dl.href = imageUrl;
+    dl.download = 'hera_art_' + Date.now() + '.jpg';
+    dl.className = 'mini-btn img-act-btn';
+    dl.textContent = '💾 حفظ الصورة';
+    actions.appendChild(dl);
+
+    const mailBtn = document.createElement('button');
+    mailBtn.type = 'button';
+    mailBtn.className = 'mini-btn img-act-btn';
+    mailBtn.textContent = '✉ إرسال بالبريد';
+    mailBtn.onclick = () => emailBubbleImage(mailBtn, imageUrl, caption);
+    actions.appendChild(mailBtn);
+  }
+  if (!alreadySaved) {
+    const vBtn = document.createElement('button');
+    vBtn.type = 'button';
+    vBtn.className = 'mini-btn img-act-btn';
+    vBtn.textContent = '🧠 حفظ بالبصرية';
+    vBtn.onclick = () => saveBubbleToVisual(vBtn, imageUrl, caption);
+    actions.appendChild(vBtn);
+  }
+  if (actions.childNodes.length) wrap.appendChild(actions);
   div.appendChild(wrap);
   $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
 }
+
 function savePolledHeraImage(imageUrl) {
   try {
     const hist = JSON.parse(localStorage.getItem('hera_chat_hist') || '[]');
@@ -2098,7 +2314,8 @@ function savePolledHeraImage(imageUrl) {
     localStorage.setItem('hera_chat_hist', JSON.stringify(hist));
   } catch {}
 }
-async function pollImageJob(base, jobId, msgDiv) {
+
+async function pollImageJob(base, jobId, msgDiv, caption = '') {
   const statusEl = document.createElement('div');
   statusEl.style.cssText = 'margin-top:8px;font-size:12px;opacity:.85;color:#e8c77b';
   statusEl.textContent = '🎨 جارٍ رسم اللوحة...';
@@ -2112,7 +2329,7 @@ async function pollImageJob(base, jobId, msgDiv) {
       const jd = await pr.json();
       if (jd.status === 'done' && jd.image) {
         statusEl.remove();
-        attachImageToBubble(msgDiv, jd.image);
+        attachImageToBubble(msgDiv, jd.image, {role: 'hera', caption});
         savePolledHeraImage(jd.image);
         return;
       }
@@ -2124,27 +2341,56 @@ async function pollImageJob(base, jobId, msgDiv) {
   }
   statusEl.textContent = '⚠️ استغرق رسم الصورة وقتاً أطول من المعتاد، جرّب مجدداً.';
 }
+
 async function sendMsg(customText = null, fromLive = false) {
   const text = (customText !== null ? customText : $('msgInput').value).trim();
-  if (!text) return;
+  const attach = (customText === null) ? pendingAttach : null;
+  if (!text && !attach) return;
   const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
-  if (customText === null) { $('msgInput').value = ''; updateInputIcon(); }
+  toggleAttachMenu(false);
+  if (customText === null) {
+    $('msgInput').value = '';
+    clearPendingAttach();
+  }
   $('micOrSendBtn').disabled = true;
-  addMsg('user', 'زيدون', text);
-  const wait = addMsg('hera', 'هيرا', 'تفكّر...', false);
-  if (fromLive) $('liveReplyBox').textContent = 'هيرا تفكّر...';
+
+  let waitLabel = 'تفكّر...';
+  const payload = {message: text, async_image: true};
+  if (attach && attach.type === 'image') {
+    const tag = attach.saveVisual ? '🧠 محفوظة بالبصرية' : '🔒 مؤقتة — نص فقط';
+    const userLabel = text ? `${text}\n(${tag})` : `📷 صورة مرفقة (${tag})`;
+    const uDiv = addMsg('user', 'زيدون', userLabel, true, null);
+    attachImageToBubble(uDiv, attach.dataUrl, {role: 'user', caption: text || attach.name, alreadySaved: !!attach.saveVisual});
+    payload.image = attach.dataUrl;
+    payload.save_visual = !!attach.saveVisual;
+    waitLabel = 'تفحص الصورة...';
+  } else if (attach && attach.type === 'file') {
+    const userLabel = text ? `📎 ${attach.name}\n${text}` : `📎 ملف مرفق: ${attach.name}`;
+    addMsg('user', 'زيدون', userLabel);
+    payload.file = {name: attach.name, mime: attach.mime, data_b64: attach.data_b64};
+    waitLabel = 'تقرأ الملف...';
+  } else {
+    addMsg('user', 'زيدون', text);
+  }
+
+  const wait = addMsg('hera', 'هيرا', waitLabel, false);
+  if (fromLive) $('liveReplyBox').textContent = 'هيرا ' + waitLabel;
   try {
     const r = await fetch(base + '/chat', {
       method: 'POST',
-      headers: authHeaders({'Content-Type':'application/json'}),
-      body: JSON.stringify({message: text, async_image: true})
+      headers: authHeaders({'Content-Type': 'application/json'}),
+      body: JSON.stringify(payload)
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     wait.remove();
     const reply = d.reply || 'لم يصل رد من الخادم.';
-    const msgDiv = addMsg('hera', 'هيرا', reply, true, d.image || null);
-    if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv);
+    const msgDiv = addMsg('hera', 'هيرا', reply, true, null);
+    if (d.image) {
+      attachImageToBubble(msgDiv, d.image, {role: 'hera', caption: reply, alreadySaved: !!d.visual_recall_id});
+      savePolledHeraImage(d.image);
+    }
+    if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive) $('liveReplyBox').textContent = reply;
     speakReply(reply);
   } catch (err) {
@@ -2265,7 +2511,7 @@ function updateClock() {
 /* ===== Events ===== */
 $('msgInput').addEventListener('input', updateInputIcon);
 $('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
-$('micOrSendBtn').onclick = () => $('msgInput').value.trim() ? sendMsg() : startVoice(false);
+$('micOrSendBtn').onclick = () => ($('msgInput').value.trim() || pendingAttach) ? sendMsg() : startVoice(false);
 $('liveBtn').onclick = () => switchView('live');
 $('dashLiveBtn').onclick = () => switchView('live');
 $('liveBackBtn').onclick = () => switchView('chat');
@@ -2273,7 +2519,17 @@ $('liveStartBtn').onclick = () => startVoice(true);
 
 /* Apple & + open the compact icon dock */
 $('appleHubBtn').onclick = () => toggleAppleDock();
-$('plusActionBtn').onclick = () => toggleAppleDock();
+$('plusActionBtn').onclick = (e) => { e.stopPropagation(); toggleAttachMenu(); };
+$('optGalleryBtn').onclick = () => { toggleAttachMenu(false); $('chatGalleryInput').click(); };
+$('optCameraBtn').onclick = () => { toggleAttachMenu(false); $('chatCameraInput').click(); };
+$('optFileBtn').onclick = () => { toggleAttachMenu(false); $('chatFileInput').click(); };
+$('chatGalleryInput').onchange = (e) => handlePickedImage(e.target.files && e.target.files[0]);
+$('chatCameraInput').onchange = (e) => handlePickedImage(e.target.files && e.target.files[0]);
+$('chatFileInput').onchange = (e) => handlePickedFile(e.target.files && e.target.files[0]);
+document.addEventListener('click', (e) => {
+  const m = $('attachMenu');
+  if (m && !m.hidden && !m.contains(e.target) && e.target !== $('plusActionBtn')) toggleAttachMenu(false);
+});
 $('dockSoundBtn').onclick = toggleSound;
 $('dockWardrobeBtn').onclick = () => openHubTab('wardrobe');
 $('dockVisualsBtn').onclick = () => openHubTab('visuals');
