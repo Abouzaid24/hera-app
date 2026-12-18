@@ -2063,6 +2063,67 @@ function updateInputIcon() {
   $('sendIcon').style.display = has ? 'block' : 'none';
   $('micOrSendBtn').classList.toggle('send-ready', has);
 }
+function attachImageToBubble(div, imageUrl) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start';
+  const img = document.createElement('img');
+  img.src = imageUrl;
+  img.alt = 'لوحة من هيرا';
+  img.style.cssText = 'max-width:100%;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
+  img.onclick = () => window.open(imageUrl, '_blank');
+  const dl = document.createElement('a');
+  dl.href = imageUrl;
+  dl.download = 'hera_art_' + Date.now() + '.jpg';
+  dl.className = 'mini-btn';
+  dl.textContent = '💾 حفظ الصورة';
+  dl.style.cssText = 'text-decoration:none;padding:4px 10px;font-size:12px;display:inline-block';
+  wrap.appendChild(img);
+  wrap.appendChild(dl);
+  div.appendChild(wrap);
+  $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+}
+function savePolledHeraImage(imageUrl) {
+  try {
+    const hist = JSON.parse(localStorage.getItem('hera_chat_hist') || '[]');
+    for (let i = hist.length - 1; i >= 0; i--) {
+      if (hist[i].role === 'hera') { hist[i].image = imageUrl; break; }
+    }
+    let keptImgs = 0;
+    for (let i = hist.length - 1; i >= 0; i--) {
+      if (hist[i].image) {
+        keptImgs++;
+        if (keptImgs > 2) delete hist[i].image;
+      }
+    }
+    localStorage.setItem('hera_chat_hist', JSON.stringify(hist));
+  } catch {}
+}
+async function pollImageJob(base, jobId, msgDiv) {
+  const statusEl = document.createElement('div');
+  statusEl.style.cssText = 'margin-top:8px;font-size:12px;opacity:.85;color:#e8c77b';
+  statusEl.textContent = '🎨 جارٍ رسم اللوحة...';
+  msgDiv.appendChild(statusEl);
+  $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+  for (let attempt = 0; attempt < 55; attempt++) {
+    await new Promise(res => setTimeout(res, 2500));
+    try {
+      const pr = await fetch(base + '/api/image_job/' + encodeURIComponent(jobId), {headers: authHeaders()});
+      if (!pr.ok) continue;
+      const jd = await pr.json();
+      if (jd.status === 'done' && jd.image) {
+        statusEl.remove();
+        attachImageToBubble(msgDiv, jd.image);
+        savePolledHeraImage(jd.image);
+        return;
+      }
+      if (jd.status === 'error' || jd.status === 'not_found') {
+        statusEl.textContent = jd.error || '⚠️ تعذّر رسم الصورة حالياً، جرّب مجدداً بعد قليل.';
+        return;
+      }
+    } catch {}
+  }
+  statusEl.textContent = '⚠️ استغرق رسم الصورة وقتاً أطول من المعتاد، جرّب مجدداً.';
+}
 async function sendMsg(customText = null, fromLive = false) {
   const text = (customText !== null ? customText : $('msgInput').value).trim();
   if (!text) return;
@@ -2073,16 +2134,23 @@ async function sendMsg(customText = null, fromLive = false) {
   const wait = addMsg('hera', 'هيرا', 'تفكّر...', false);
   if (fromLive) $('liveReplyBox').textContent = 'هيرا تفكّر...';
   try {
-    const r = await fetch(base + '/chat', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({message:text})});
+    const r = await fetch(base + '/chat', {
+      method: 'POST',
+      headers: authHeaders({'Content-Type':'application/json'}),
+      body: JSON.stringify({message: text, async_image: true})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     wait.remove();
     const reply = d.reply || 'لم يصل رد من الخادم.';
-    addMsg('hera', 'هيرا', reply, true, d.image || null);
+    const msgDiv = addMsg('hera', 'هيرا', reply, true, d.image || null);
+    if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv);
     if (fromLive) $('liveReplyBox').textContent = reply;
     speakReply(reply);
-  } catch {
+  } catch (err) {
     wait.remove();
-    addMsg('hera', 'هيرا', 'تعذّر الاتصال بالسيرفر، تحقّق من الرابط في الإعدادات.', false);
+    const detail = (err && err.message) ? ` (${err.message})` : '';
+    addMsg('hera', 'هيرا', `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
     if (fromLive) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.';
   } finally { $('micOrSendBtn').disabled = false; if (!fromLive) $('msgInput').focus(); }
 }
