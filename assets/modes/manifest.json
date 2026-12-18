@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "Holo",
+    "file": "assets/modes/holo.jpg"
+  },
+  {
+    "mode": "Normal",
+    "file": "assets/modes/normal.jpg"
+  },
+  {
+    "mode": "Focus",
+    "file": "assets/modes/focus.jpg"
+  },
+  {
+    "mode": "Guardian",
+    "file": "assets/modes/guardian.jpg"
+  }
+]

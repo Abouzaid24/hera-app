@@ -1,0 +1,80 @@
+[
+  {
+    "id": "core_1",
+    "name": "نمط هولو",
+    "tag": "الزي القرمزي الأساسي",
+    "file": "assets/wardrobe/core_1_holo_art.jpg"
+  },
+  {
+    "id": "core_2",
+    "name": "النمط العادي",
+    "tag": "الحضور اليومي",
+    "file": "assets/wardrobe/core_2_Normal_art.jpg"
+  },
+  {
+    "id": "core_3",
+    "name": "نمط التركيز",
+    "tag": "وضع الإنجاز والعمل",
+    "file": "assets/wardrobe/core_3_Focus_art.jpg"
+  },
+  {
+    "id": "core_4",
+    "name": "نمط الحارسة",
+    "tag": "وضع الحماية واليقظة",
+    "file": "assets/wardrobe/core_4_guardian_art.jpg"
+  },
+  {
+    "id": "outfit_1",
+    "name": "1000041869 298f03",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_1_1000041869_298f03.jpg"
+  },
+  {
+    "id": "outfit_2",
+    "name": "1000041870 a0d449",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_2_1000041870_a0d449.jpg"
+  },
+  {
+    "id": "outfit_3",
+    "name": "1000041934 ee60dd",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_3_1000041934_ee60dd.jpg"
+  },
+  {
+    "id": "outfit_4",
+    "name": "1000041937 2af21a",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_4_1000041937_2af21a.jpg"
+  },
+  {
+    "id": "outfit_5",
+    "name": "1000041939 b3abfb",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_5_1000041939_b3abfb.jpg"
+  },
+  {
+    "id": "outfit_6",
+    "name": "1000041969 82e410",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_6_1000041969_82e410.jpg"
+  },
+  {
+    "id": "outfit_7",
+    "name": "1000042169 31e770",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_7_1000042169_31e770.jpg"
+  },
+  {
+    "id": "outfit_8",
+    "name": "1000042184 4dbbcb",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_8_1000042184_4dbbcb.jpg"
+  },
+  {
+    "id": "outfit_9",
+    "name": "1000042391 908954",
+    "tag": "خزانة هيرا",
+    "file": "assets/wardrobe/outfit_9_1000042391_908954.jpg"
+  }
+]

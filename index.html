@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070407">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HERA Vesper • Den Edition</title>
+<style>
+:root{
+  --bg:#070407;--border:rgba(230,162,76,.24);--crimson:#c92a3e;
+  --crimson-glow:rgba(201,42,62,.45);--gold:#e6a24c;--gold-soft:#b99268;
+  --text:#f5ebe2;--muted:#a99b91;--ok:#63c77b;--danger:#ef4444;
+  --card-bg:linear-gradient(145deg,rgba(26,18,24,.88),rgba(12,9,13,.92));
+}
+body[data-lens="guardian"]{--gold:#e08e84;--crimson:#e11d48;--border:rgba(225,29,72,.32);--crimson-glow:rgba(225,29,72,.38)}
+body[data-lens="focus"]{--gold:#e6ad63;--crimson:#b77b39;--border:rgba(230,173,99,.24);--crimson-glow:rgba(230,173,99,.22)}
+body[data-lens="holo"] .den-card{border-color:rgba(230,162,76,.32)}
+
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;max-width:100vw;background:var(--bg);color:var(--text);overflow:hidden}
+body{
+  background:
+    radial-gradient(circle at 50% 42%,rgba(145,20,38,.22),transparent 48%),
+    radial-gradient(circle at 12% 85%,rgba(168,38,44,.16),transparent 38%),
+    radial-gradient(circle at 88% 18%,rgba(130,22,38,.18),transparent 38%),
+    #060306;
+}
+.view{position:fixed;inset:0;display:none;flex-direction:column;max-width:100vw;overflow-x:hidden}
+.view.active{display:flex}
+
+/* ===== 1. CHAT VIEW ===== */
+#view-chat{padding:10px}
+.chat-frame{
+  position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid var(--border);border-radius:18px;
+  background:radial-gradient(circle at 50% 48%,rgba(90,14,24,.18),rgba(6,3,6,.94) 68%);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.8),0 0 30px rgba(130,16,32,.14);
+}
+.chat-frame::before{content:"";position:absolute;inset:6px;border:1px solid rgba(230,162,76,.09);border-radius:13px;pointer-events:none;z-index:1}
+.corner{position:absolute;width:22px;height:22px;border-color:rgba(230,162,76,.38);pointer-events:none;z-index:2}
+.c-tl{top:8px;left:8px;border-top:1.5px solid;border-left:1.5px solid;border-top-left-radius:8px}
+.c-tr{top:8px;right:8px;border-top:1.5px solid;border-right:1.5px solid;border-top-right-radius:8px}
+.c-bl{bottom:8px;left:8px;border-bottom:1.5px solid;border-left:1.5px solid;border-bottom-left-radius:8px}
+.c-br{bottom:8px;right:8px;border-bottom:1.5px solid;border-right:1.5px solid;border-bottom-right-radius:8px}
+
+.chat-topbar{
+  position:relative;z-index:25;display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;gap:6px;padding:12px 12px 8px;direction:ltr;
+}
+.top-left{justify-self:start;display:flex;align-items:center;gap:6px;min-width:0}
+.top-right{justify-self:end;display:flex;align-items:center;gap:8px;min-width:0}
+.apple-hub{
+  justify-self:center;display:inline-flex;align-items:center;gap:7px;
+  padding:4px 11px 4px 6px;border-radius:999px;direction:rtl;cursor:pointer;
+  background:radial-gradient(circle at 26% 50%,rgba(201,42,62,.36),rgba(18,9,13,.88) 72%);
+  border:1px solid rgba(230,162,76,.42);box-shadow:0 0 18px rgba(201,42,62,.3);transition:.2s;
+}
+.apple-hub.open{border-color:var(--gold);box-shadow:0 0 26px rgba(201,42,62,.58)}
+.apple-orb{
+  width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle,rgba(218,38,58,.48),rgba(32,8,14,.92));
+  border:1.5px solid rgba(230,162,76,.5);font-size:16px;
+}
+.apple-count-pill{font-size:13px;font-weight:700;color:var(--gold);direction:ltr}
+.pill-live{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  background:rgba(28,15,18,.82);border:1px solid rgba(230,162,76,.3);
+  color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.pill-live.live-on{border-color:var(--crimson);box-shadow:0 0 14px var(--crimson-glow)}
+.bars{display:inline-flex;align-items:center;gap:2px;height:11px}
+.bars i{display:block;width:2px;background:var(--gold);border-radius:2px}
+.bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:10px}.bars i:nth-child(3){height:6px}.bars i:nth-child(4){height:8px}
+.pill-live.live-on .bars i{animation:eq .7s infinite alternate}
+@keyframes eq{from{transform:scaleY(.4)}to{transform:scaleY(1.2)}}
+.icon-btn{
+  width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(24,14,18,.74);border:1px solid var(--border);color:var(--gold);cursor:pointer;flex-shrink:0;
+}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#6b6064;cursor:pointer;flex-shrink:0}
+.status-dot.ok{background:var(--ok);box-shadow:0 0 10px rgba(99,199,123,.85)}
+.status-dot.err{background:var(--danger);box-shadow:0 0 10px rgba(239,68,68,.7)}
+
+/* ===== COMPACT FLOATING APPLE ICON DOCK ===== */
+.apple-dock-wrap{
+  position:fixed;inset:0;z-index:35;display:none;justify-content:center;align-items:flex-start;
+  padding-top:66px;background:rgba(4,2,5,.25);backdrop-filter:blur(2px);
+}
+.apple-dock-wrap.open{display:flex}
+.apple-dock{
+  display:flex;flex-direction:column;align-items:center;gap:9px;
+  padding:11px 13px;border-radius:22px;max-width:calc(100vw - 24px);
+  background:rgba(16,9,14,.78);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(230,162,76,.36);
+  box-shadow:0 14px 40px rgba(0,0,0,.78),0 0 26px rgba(201,42,62,.24);
+  animation:dockIn .18s ease;
+}
+@keyframes dockIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+.dock-icons{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.dock-ico{
+  width:46px;height:46px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:rgba(28,15,21,.76);border:1px solid rgba(230,162,76,.24);color:var(--gold);
+  cursor:pointer;transition:.18s;position:relative;
+}
+.dock-ico:hover{border-color:var(--gold);transform:translateY(-1px);background:rgba(46,21,28,.9)}
+.dock-ico span.lbl{font-size:8.5px;color:var(--muted);line-height:1}
+.dock-ico.sound-off{color:#8c7d79;border-color:rgba(160,145,140,.25);background:rgba(20,14,18,.7)}
+.dock-ico.sound-on{
+  color:#ff3552;border-color:rgba(235,38,68,.65);
+  background:radial-gradient(circle,rgba(225,29,72,.3),rgba(32,10,16,.88));
+  box-shadow:0 0 16px rgba(225,29,72,.45);
+}
+.dock-ico.sound-on span.lbl{color:#ff9aa8}
+.dock-modes{display:flex;gap:5px;direction:ltr;flex-wrap:wrap;justify-content:center;padding-top:4px;border-top:1px solid rgba(230,162,76,.14);width:100%}
+.dock-mbtn{
+  padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;
+  background:rgba(24,13,18,.75);border:1px solid rgba(230,162,76,.2);color:var(--muted);transition:.15s;
+}
+.dock-mbtn.active{color:#fff;border-color:var(--gold);background:rgba(201,42,62,.42)}
+
+/* ===== CENTER EMBLEM (LARGER LOGO) ===== */
+.chat-stage{position:relative;flex:1;overflow:hidden;display:flex;flex-direction:column;z-index:5}
+.center-emblem{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);
+  display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;
+  transition:opacity .35s ease,transform .35s ease;z-index:1;
+}
+.center-emblem img{
+  width:min(300px,74vw);height:min(300px,74vw);object-fit:contain;
+  filter:drop-shadow(0 0 34px rgba(201,42,62,.48));
+}
+.center-emblem .emblem-mode{
+  font-size:11.5px;color:var(--gold);letter-spacing:1.3px;direction:ltr;
+  background:rgba(15,8,12,.76);border:1px solid var(--border);padding:4px 13px;border-radius:999px;
+}
+.center-emblem.dimmed{opacity:.24;transform:translate(-50%,-52%) scale(.92)}
+.chat-messages{position:relative;z-index:2;flex:1;overflow-y:auto;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:min(86%,680px);padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.68;word-wrap:break-word;backdrop-filter:blur(8px)}
+.msg.user{align-self:flex-start;background:linear-gradient(135deg,rgba(78,18,30,.8),rgba(42,12,20,.84));border:1px solid rgba(209,46,66,.42)}
+.msg.hera{align-self:flex-end;background:rgba(19,12,17,.84);border:1px solid var(--border)}
+.msg-head{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.msg-head img{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:top;border:1px solid var(--gold)}
+.msg-head span{font-size:11px;font-weight:700;color:var(--gold)}
+
+.composer-wrap{position:relative;z-index:10;padding:8px 12px 13px}
+.composer-pill{
+  max-width:740px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;direction:ltr;
+  background:linear-gradient(180deg,rgba(32,19,24,.9),rgba(18,11,15,.95));border:1px solid var(--border);box-shadow:0 6px 20px rgba(0,0,0,.6);
+}
+.pill-circle{
+  width:36px;height:36px;border-radius:50%;border:1px solid var(--border);
+  background:rgba(36,21,26,.85);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:18px;
+}
+.pill-circle.send-ready{background:linear-gradient(135deg,#9f1628,#d4243b);color:#fff}
+.composer-pill input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--text);font-size:14px;padding:6px;direction:rtl;text-align:right}
+.composer-pill input::placeholder{color:#8f7c78}
+
+/* ===== 2. HERA LIVE VIEW ===== */
+#view-live{
+  align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;
+  background:radial-gradient(circle at 50% 42%,rgba(201,42,62,.22),rgba(7,4,7,.98) 65%);
+}
+.live-orb{
+  width:min(250px,62vw);aspect-ratio:1;border-radius:50%;overflow:hidden;padding:10px;
+  border:1.5px solid rgba(230,162,76,.45);background:radial-gradient(circle,rgba(201,42,62,.28),rgba(12,7,11,.94));
+  box-shadow:0 0 60px rgba(201,42,62,.24);display:grid;place-items:center;
+}
+.live-orb img{width:100%;height:100%;object-fit:contain;border-radius:50%}
+.live-wave{display:flex;align-items:center;gap:5px;height:40px}
+.live-wave i{width:4px;height:10px;border-radius:8px;background:linear-gradient(var(--gold),var(--crimson))}
+#view-live.listening .live-wave i{animation:pulsew .6s infinite alternate}
+.live-wave i:nth-child(2n){animation-delay:.18s}.live-wave i:nth-child(3n){animation-delay:.32s}
+@keyframes pulsew{to{height:36px}}
+.live-reply{max-width:460px;font-size:13.5px;line-height:1.7;color:var(--text);min-height:42px;padding:8px 14px;border-radius:14px;background:rgba(18,10,14,.72);border:1px solid var(--border)}
+
+/* ===== 3. GLASS MODALS ===== */
+.glass-backdrop{
+  position:fixed;inset:0;z-index:45;display:none;align-items:flex-start;justify-content:center;
+  padding:48px 10px 16px;background:rgba(4,2,5,.66);backdrop-filter:blur(7px);
+}
+.glass-backdrop.open{display:flex}
+.glass-panel{
+  width:min(580px,100%);max-height:calc(100dvh - 66px);overflow-y:auto;
+  background:rgba(15,9,13,.88);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(230,162,76,.35);border-radius:20px;padding:14px;
+  box-shadow:0 16px 50px rgba(0,0,0,.82),0 0 28px rgba(201,42,62,.22);
+  display:flex;flex-direction:column;gap:12px;
+}
+.gp-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(230,162,76,.16);padding-bottom:9px}
+.gp-head h3{font-size:14.5px;color:var(--gold)}
+.gp-close{background:none;border:1px solid var(--border);color:var(--muted);width:30px;height:30px;border-radius:50%;cursor:pointer}
+
+.modal-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(10,5,9,.65);padding:4px;border-radius:12px;border:1px solid rgba(230,162,76,.16)}
+.mtab{background:transparent;border:none;color:var(--muted);padding:8px 4px;font-size:12px;font-weight:600;border-radius:9px;cursor:pointer}
+.mtab.active{background:rgba(201,42,62,.4);color:var(--gold);border:1px solid rgba(230,162,76,.26)}
+.mpane{display:none;flex-direction:column;gap:11px}
+.mpane.active{display:flex}
+
+.vis-subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vsub{
+  padding:8px 6px;border-radius:11px;background:rgba(24,14,20,.78);
+  border:1px solid rgba(230,162,76,.2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;
+}
+.vsub.active{background:rgba(201,42,62,.38);border-color:var(--gold);color:#fff}
+
+.apple-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(140,20,36,.32),rgba(20,10,15,.68));
+  border:1px solid rgba(201,42,62,.36);
+}
+.apple-banner b{color:var(--gold);font-size:14.5px}
+.apple-banner small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.section-title{font-size:12px;color:var(--gold-soft);font-weight:700}
+.mode-chips,.quick-nav-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.chip{
+  padding:9px 11px;border-radius:12px;background:rgba(25,14,20,.68);
+  border:1px solid var(--border);color:var(--text);font-size:13px;direction:ltr;
+  cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+}
+.chip small{color:var(--muted);font-size:10.5px}
+.chip.active{border-color:var(--gold);background:rgba(201,42,62,.36);color:#fff}
+
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.toolbar .btn{flex:1;min-width:105px}
+.note-line{font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.03);border:1px solid rgba(230,162,76,.15);border-radius:10px;padding:7px 10px;line-height:1.5}
+
+.wardrobe-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.w-card{background:rgba(20,12,17,.82);border:1.5px solid rgba(230,162,76,.18);border-radius:13px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.w-card.active{border-color:var(--gold);box-shadow:0 0 12px rgba(230,162,76,.28)}
+.w-thumb{position:relative;aspect-ratio:1/1;background:#0e080c;cursor:pointer;overflow:hidden}
+.w-thumb img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.w-pin-badge{position:absolute;top:6px;right:6px;font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(201,42,62,.92);color:#fff}
+.w-meta{padding:7px;display:flex;flex-direction:column;gap:5px}
+.w-meta b{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags-row{display:flex;flex-wrap:wrap;gap:4px}
+.tag-pill{font-size:10px;color:var(--gold);background:rgba(230,162,76,.1);border:1px solid rgba(230,162,76,.22);padding:2px 6px;border-radius:7px}
+.tag-pill.ruby{color:#ff9aa8;background:rgba(201,42,62,.14);border-color:rgba(201,42,62,.35)}
+.w-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:2px}
+.w-actions.two{grid-template-columns:repeat(2,1fr)}
+.mini-btn{padding:6px 5px;font-size:10.5px;border-radius:8px;cursor:pointer;background:rgba(36,20,26,.88);border:1px solid rgba(230,162,76,.24);color:var(--text)}
+.mini-btn.on{border-color:var(--gold);color:var(--gold)}
+.mini-btn.del{border-color:rgba(239,68,68,.4);color:#fca5a5}
+
+/* Visual Memory Cards */
+.vis-list{display:flex;flex-direction:column;gap:10px}
+.vis-card{background:rgba(20,12,17,.82);border:1px solid rgba(230,162,76,.2);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:8px}
+.vis-card-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--gold-soft);gap:6px;flex-wrap:wrap}
+.vis-desc{font-size:12.5px;line-height:1.6;color:var(--text);word-wrap:break-word}
+.vis-cap{font-size:11.5px;color:var(--muted);padding-right:8px;border-right:2px solid var(--crimson)}
+.vis-img-wrap img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#0a0609;border:1px solid var(--border);cursor:pointer}
+.vis-foot{display:flex;gap:6px;flex-wrap:wrap}
+.vis-foot .mini-btn{flex:1}
+
+/* 4-Box Recall Tags Grid */
+.tags4-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tags4-grid input{text-align:center;font-weight:600}
+
+/* Lightbox */
+.lb-img{width:100%;max-height:62dvh;object-fit:contain;border-radius:14px;background:#070407;border:1px solid var(--border)}
+
+/* Buttons & Forms */
+.btn{background:linear-gradient(135deg,#9f1628,#c92a3e);color:#fff;border:1px solid rgba(255,190,170,.28);border-radius:11px;padding:9px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.btn.sec{background:rgba(28,16,22,.82);border:1px solid var(--border);color:var(--text)}
+.btn.gold{background:linear-gradient(135deg,#a97a3a,#e6a24c);color:#170d0a;border:none}
+.btn:disabled{opacity:.5}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.field,.field-sel,.field-area{width:100%;background:rgba(10,6,9,.88);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 10px;font-size:12.5px;outline:none}
+.field.ltr{direction:ltr;text-align:left}
+.field-area{min-height:70px;resize:vertical}
+label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.preview-box{display:flex;align-items:center;gap:10px}
+.preview-box img{width:64px;height:64px;border-radius:11px;object-fit:cover;border:1px solid var(--gold);background:#0c070a}
+
+/* ===== 4. DASHBOARD VIEW ===== */
+#view-dashboard{background:linear-gradient(180deg,rgba(10,5,9,.8),rgba(7,4,7,.94)),url('./assets/den_bg.jpg') center/cover no-repeat,#090508}
+.den-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:rgba(10,5,9,.92);border-bottom:1px solid var(--border);font-size:12px;direction:ltr}
+.den-brand-mini{display:flex;align-items:center;gap:7px;color:var(--gold);font-weight:600;min-width:0}
+.den-brand-mini span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.den-brand-mini img{width:24px;height:24px;border-radius:6px;object-fit:cover;flex-shrink:0}
+.den-body{flex:1;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;padding:12px;width:100%;max-width:100%}
+.den-sidebar,.den-main,.den-hero-row,.den-greeting-wrap,.stat-grid,.mid-grid,.bot-grid,.extra-grid,.den-card{min-width:0;max-width:100%}
+.den-sidebar{background:rgba(13,7,11,.86);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:8px;height:fit-content;overflow:hidden}
+.side-crest{text-align:center;padding-bottom:8px;border-bottom:1px solid rgba(230,162,76,.15)}
+.side-crest img{width:82px;height:82px;object-fit:contain;filter:drop-shadow(0 0 14px rgba(201,42,62,.45))}
+.side-crest h2{font-size:16px;letter-spacing:2px;color:var(--gold)}
+.side-crest p{font-size:11px;color:var(--muted)}
+.side-nav{display:flex;flex-direction:column;gap:4px;max-width:100%}
+.side-item{width:100%;text-align:right;background:transparent;border:1px solid transparent;color:var(--text);padding:8px 10px;border-radius:10px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.side-item.active{background:linear-gradient(90deg,rgba(201,42,62,.36),rgba(42,14,22,.65));border-color:var(--border);color:var(--gold)}
+.side-den-thumb{margin-top:4px;border-radius:11px;overflow:hidden;border:1px solid var(--border);position:relative}
+.side-den-thumb img{width:100%;height:76px;object-fit:cover;display:block}
+.side-den-thumb span{position:absolute;bottom:0;inset-inline:0;padding:4px;font-size:10.5px;color:var(--gold);background:linear-gradient(transparent,rgba(8,4,7,.92));text-align:center}
+
+.den-main{display:flex;flex-direction:column;gap:11px}
+.lensbar{display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.lens-btn{flex-shrink:0;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(17,12,17,.8);color:#cbbcaf;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.lens-btn.active{color:#fff;border-color:var(--gold);background:linear-gradient(90deg,rgba(230,162,76,.22),rgba(201,42,62,.22))}
+
+.searchrow{display:flex;gap:7px;flex-wrap:wrap}
+.searchbox{flex:1;min-width:150px;display:flex;align-items:center;gap:7px;border:1px solid var(--border);background:rgba(9,8,12,.76);border-radius:12px;padding:0 11px}
+.searchbox input{width:100%;background:none;border:0;outline:0;color:var(--text);padding:9px 0;font-size:12px}
+.alerts-row{display:flex;gap:6px;flex-wrap:wrap}
+.alert-chip{font-size:10.5px;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:4px 9px;color:var(--muted);background:rgba(255,255,255,.03)}
+.alert-chip.hot{border-color:rgba(201,42,62,.45);color:#ff9aa8;background:rgba(201,42,62,.1)}
+
+.den-hero-row{display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:11px}
+.den-greeting-wrap{display:flex;flex-direction:column;gap:10px}
+.den-greet{text-align:center;padding:2px}
+.den-greet h1{font-size:21px;color:var(--gold)}
+.den-greet p{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* Random Showcase Portrait Frame */
+.den-portrait-card{
+  position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--border);
+  background:rgba(16,8,13,.88);min-height:210px;display:flex;align-items:flex-end;cursor:pointer;
+}
+.den-portrait-card img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+  transition:opacity .45s ease;
+}
+.den-portrait-card img.fading{opacity:.18}
+.den-portrait-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,4,7,.12),rgba(8,4,7,.86));pointer-events:none}
+.showcase-ctrls{position:absolute;top:8px;left:8px;z-index:4;display:flex;gap:5px}
+.sc-btn{
+  width:28px;height:28px;border-radius:8px;border:1px solid rgba(230,162,76,.35);
+  background:rgba(12,7,11,.74);backdrop-filter:blur(6px);color:var(--gold);
+  font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.showcase-badge{
+  position:absolute;top:8px;right:8px;z-index:4;font-size:10px;padding:3px 8px;border-radius:999px;
+  background:rgba(12,7,11,.74);border:1px solid rgba(230,162,76,.3);color:var(--gold);
+}
+.den-quote{position:relative;z-index:3;padding:10px;width:100%}
+.den-quote p{font-size:12px;color:var(--text)}
+.den-quote small{display:block;color:var(--gold);font-size:10.5px;margin-top:2px}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.den-card{background:var(--card-bg);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:14px;padding:12px;position:relative;overflow:hidden}
+.stat-card{display:flex;flex-direction:column;gap:5px;text-align:center}
+.stat-card .s-top{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);gap:4px}
+.stat-card .s-val{font-size:19px;font-weight:700;color:var(--text);direction:ltr;unicode-bidi:isolate}
+.stat-card .s-sub{font-size:10.5px;color:var(--muted)}
+.mid-grid,.extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.bot-grid{display:grid;grid-template-columns:1.08fr 1fr 1fr;gap:11px}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid rgba(230,162,76,.14);gap:6px}
+.card-h h3{font-size:13.5px;color:var(--gold)}
+
+.focus-wrap{display:grid;grid-template-columns:92px minmax(0,1fr);gap:11px;align-items:center}
+.ring{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--crimson) 0 40%,rgba(255,255,255,.08) 40% 100%);position:relative;margin:auto}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#151016}
+.ring b{position:relative;font-size:18px;color:var(--gold)}
+.task-list{display:flex;flex-direction:column;gap:6px}
+.task-item{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 7px;border-radius:8px;background:rgba(255,255,255,.025)}
+.task-item input{accent-color:var(--crimson);width:15px;height:15px;flex-shrink:0}
+.task-item.done span{text-decoration:line-through;color:var(--muted)}
+.task-add{display:flex;gap:6px;margin-top:8px}
+.task-add input{flex:1;min-width:0;background:rgba(10,6,9,.78);border:1px solid var(--border);border-radius:9px;padding:7px 9px;color:var(--text);font-size:12px}
+
+.sync-bar{height:8px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-top:5px}
+.sync-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#8d1626,var(--crimson))}
+.act-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.act-btn{padding:10px 6px;border-radius:11px;background:rgba(44,16,24,.58);border:1px solid var(--border);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.act-btn.on{border-color:var(--gold);background:rgba(201,42,62,.38)}
+.meter{margin-bottom:8px}
+.meter-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:3px;gap:6px}
+.activity-list{display:flex;flex-direction:column;gap:7px;font-size:12px}
+.activity-item{display:flex;align-items:flex-start;gap:7px;padding-bottom:5px;border-bottom:1px solid rgba(230,162,76,.09)}
+.activity-item small{display:block;color:var(--muted);font-size:10px}
+
+.lens-extra{display:none}.lens-extra.show{display:block}
+.moods{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.moods button{border:1px solid var(--border);background:rgba(23,16,23,.86);color:var(--text);border-radius:10px;padding:7px 11px;font-size:11.5px;cursor:pointer}
+.moods button.selected{background:rgba(201,42,62,.28);border-color:var(--crimson);color:#fff}
+.rule-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:11.5px}
+.audit{width:100%;border-collapse:collapse;font-size:11px}
+.audit td,.audit th{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07);text-align:right}
+.audit th{color:var(--gold)}
+.week-bars{height:96px;display:flex;align-items:end;gap:8px;direction:ltr;padding:8px 4px 20px}
+.week-bars i{flex:1;border-radius:7px 7px 2px 2px;background:linear-gradient(var(--gold),var(--crimson));min-height:8px;position:relative}
+.week-bars i::after{content:attr(data-day);position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px}
+.cal span{padding:6px 0;border-radius:7px;color:var(--muted)}
+.cal .head{color:var(--gold);font-weight:700}
+.cal .today{background:var(--crimson);color:#fff;font-weight:700}
+.kanban{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kan-col{border:1px solid rgba(230,162,76,.18);border-radius:11px;padding:8px;background:rgba(10,6,9,.55)}
+.kan-col h4{font-size:11.5px;color:var(--gold);margin-bottom:7px}
+.kan-item{font-size:11px;padding:6px 7px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:pointer}
+.counter-box{display:flex;align-items:center;gap:12px}
+.counter-box strong{font-size:24px;color:var(--gold)}
+.counter-box button{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:rgba(26,16,22,.88);color:var(--text);font-size:16px;cursor:pointer}
+
+.den-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 12px;background:rgba(10,5,9,.94);border-top:1px solid var(--border);font-size:11px;color:var(--muted);direction:ltr}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-16px);opacity:0;pointer-events:none;z-index:95;background:#1d131a;border:1px solid var(--gold);color:var(--text);padding:9px 15px;border-radius:12px;font-size:12px;transition:.25s;box-shadow:0 8px 30px #000}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:860px){
+  .den-body{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
+  .den-sidebar{padding:10px}
+  .side-crest{display:flex;align-items:center;gap:10px;text-align:right;padding-bottom:8px}
+  .side-crest img{width:54px;height:54px;flex-shrink:0}
+  .side-nav{flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .side-item{width:auto;flex-shrink:0;white-space:nowrap;padding:7px 10px;font-size:12px}
+  .side-den-thumb{display:none}
+  .den-hero-row,.mid-grid,.bot-grid,.extra-grid,.kanban{grid-template-columns:minmax(0,1fr)}
+  .den-portrait-card{min-height:225px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:420px){
+  .pill-live{padding:5px 8px;font-size:10.5px;gap:4px}
+  .icon-btn{width:30px;height:30px}
+  .apple-hub{padding:3px 9px 3px 5px;gap:5px}
+  .apple-orb{width:28px;height:28px;font-size:14px}
+}
+
+/* === HERA_APPS_MORNING_PATCH_V1 === */
+.apps-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.app-tile{
+  padding:10px 6px;border-radius:12px;background:rgba(34,16,23,.72);
+  border:1px solid var(--border);color:var(--text);font-size:11.5px;font-weight:600;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;transition:.18s;
+}
+.app-tile:hover{border-color:var(--gold);background:rgba(155,24,42,.3)}
+.app-tile .a-ico{font-size:20px;line-height:1}
+.app-tile small{font-size:9.5px;color:var(--muted);font-weight:400}
+.app-tile .soon-tag{
+  position:absolute;top:4px;left:4px;font-size:8.5px;padding:1px 5px;border-radius:999px;
+  background:rgba(230,162,76,.16);border:1px solid rgba(230,162,76,.35);color:var(--gold);
+}
+.mail-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.morning-quote-box{
+  padding:15px 14px;border-radius:16px;text-align:center;line-height:1.85;font-size:15px;font-weight:600;
+  color:var(--text);background:linear-gradient(135deg,rgba(155,24,42,.28),rgba(24,13,18,.84));
+  border:1px solid rgba(230,162,76,.38);box-shadow:inset 0 0 24px rgba(201,42,62,.16);
+}
+.morning-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.morning-player{display:flex;align-items:center;gap:8px}
+.morning-player .btn{flex:1}
+@media (max-width:520px){.apps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* === HERA_COUNCIL_BLINDSPOT_BRIEFING_UI_V1 === */
+.case-list{display:flex;flex-direction:column;gap:9px}
+.case-card{
+  display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;
+  padding:8px;border-radius:14px;background:rgba(24,13,19,.82);
+  border:1px solid rgba(230,162,76,.22);cursor:pointer;transition:.18s;
+}
+.case-card:hover{border-color:var(--gold);background:rgba(46,18,26,.88)}
+.case-thumb{width:76px;height:76px;border-radius:11px;object-fit:cover;object-position:center top;border:1px solid rgba(230,162,76,.3);background:#0c070a}
+.case-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.case-info b{font-size:13px;color:var(--text);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.case-info small{font-size:10.5px;color:var(--muted)}
+.case-detail-hero{width:100%;max-height:220px;object-fit:cover;object-position:center top;border-radius:14px;border:1px solid rgba(230,162,76,.32);background:#0a0609}
+.case-body-box{
+  white-space:pre-wrap;font-size:13px;line-height:1.82;color:var(--text);
+  background:rgba(12,7,11,.76);border:1px solid rgba(230,162,76,.18);border-radius:14px;padding:12px;
+  max-height:46dvh;overflow-y:auto;word-wrap:break-word;
+}
+.verdict-box{
+  padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.75;color:#ffebd2;
+  background:linear-gradient(135deg,rgba(155,24,42,.34),rgba(30,14,18,.86));
+  border:1px solid rgba(230,162,76,.46);
+}
+.verdict-box h4{font-size:12px;color:var(--gold);margin-bottom:5px}
+
+</style>
+</head>
+<body data-lens="balanced">
+<div id="toast" class="toast"></div>
+
+<!-- ==================== 1. CHAT VIEW ==================== -->
+<section id="view-chat" class="view active">
+  <div class="chat-frame">
+    <span class="corner c-tl"></span><span class="corner c-tr"></span>
+    <span class="corner c-bl"></span><span class="corner c-br"></span>
+
+    <header class="chat-topbar">
+      <div class="top-left">
+        <button id="liveBtn" class="pill-live" title="Hera Live">
+          <span class="bars"><i></i><i></i><i></i><i></i></span>
+          <span>Hera Live</span>
+        </button>
+        <button id="openDashBtn" class="icon-btn" title="Dashboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="appleHubBtn" class="apple-hub" title="شريط رموز العرين">
+        <span class="apple-orb">🍎</span>
+        <span id="topAppleCount" class="apple-count-pill">0</span>
+      </button>
+
+      <div class="top-right">
+        <span id="statusDot" class="status-dot" title="حالة الاتصال"></span>
+        <button id="openSettingsBtn" class="icon-btn" title="الإعدادات">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="chat-stage">
+      <div id="centerEmblem" class="center-emblem">
+        <img src="./assets/logo.png?v=5" alt="HERA">
+        <span id="emblemModeLabel" class="emblem-mode">Holo Mode • HERA</span>
+      </div>
+      <div id="chatMessages" class="chat-messages"></div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer-pill">
+        <button id="micOrSendBtn" class="pill-circle" title="ميكروفون / إرسال">
+          <svg id="micIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/><path d="M8 22h8"/>
+          </svg>
+          <svg id="sendIcon" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/>
+          </svg>
+        </button>
+        <input id="msgInput" type="text" placeholder="اكتب ما تريد قوله لهيرا..." autocomplete="off">
+        <button id="plusActionBtn" class="pill-circle" title="شريط الرموز">+</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== COMPACT FLOATING APPLE ICON DOCK ==================== -->
+<div id="appleDockWrap" class="apple-dock-wrap">
+  <div class="apple-dock" id="appleDock">
+    <div class="dock-icons">
+      <!-- Sound Musical Note Toggle: Red when ON, Colorless + Diagonal Slash when OFF -->
+      <button id="dockSoundBtn" class="dock-ico sound-off" title="تفعيل/كتم الصوت">
+        <svg id="soundNoteSvg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+          <line id="soundSlash" x1="3" y1="3" x2="21" y2="21" stroke-width="2.4"/>
+        </svg>
+        <span class="lbl" id="dockSoundLbl">صامت</span>
+      </button>
+
+      <button id="dockWardrobeBtn" class="dock-ico" title="الخزانة والأنماط">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
+        </svg>
+        <span class="lbl">الخزانة</span>
+      </button>
+
+      <button id="dockVisualsBtn" class="dock-ico" title="الذاكرة البصرية">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
+        </svg>
+        <span class="lbl">البصرية</span>
+      </button>
+
+      <button id="dockAppleBtn" class="dock-ico" title="إهداء تفاحة +1">
+        <span style="font-size:18px;line-height:1">🍎</span>
+        <span class="lbl">+1</span>
+      </button>
+
+      <button id="dockDashBtn" class="dock-ico" title="الداشبورد">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+        </svg>
+        <span class="lbl">العرين</span>
+      </button>
+
+      <button id="dockMorningBtn" class="dock-ico" title="مقولة الصباح بصوت هيرا">
+        <span style="font-size:18px;line-height:1">☀️</span>
+        <span class="lbl">الصباح</span>
+      </button>
+
+      <button id="dockSectionsBtn" class="dock-ico" title="بقية الأقسام والأوامر">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <span class="lbl">الأقسام</span>
+      </button>
+    </div>
+
+    <div class="dock-modes" id="dockModes">
+      <button class="dock-mbtn" data-mode="Holo">Holo</button>
+      <button class="dock-mbtn" data-mode="Normal">Normal</button>
+      <button class="dock-mbtn" data-mode="Focus">Focus</button>
+      <button class="dock-mbtn" data-mode="Guardian">Guardian</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. HERA LIVE VIEW ==================== -->
+<section id="view-live" class="view">
+  <div class="live-orb"><img src="./assets/logo.png?v=5" alt="HERA Live"></div>
+  <h2 style="color:var(--gold);letter-spacing:1.5px">Hera Live</h2>
+  <p id="liveStateText" style="font-size:12px;color:var(--muted)">مساحة هادئة للتفاعل الصوتي المباشر مع هيرا</p>
+  <div class="live-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="liveReplyBox" class="live-reply">اضغط «بدء الاستماع» وتحدّث مباشرةً.</div>
+  <div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:center">
+    <button id="liveStartBtn" class="btn gold">🎙 بدء الاستماع</button>
+    <button id="liveBackBtn" class="btn sec">العودة للمحادثة</button>
+  </div>
+</section>
+
+<!-- ==================== 3. DASHBOARD VIEW ==================== -->
+<section id="view-dashboard" class="view">
+  <div class="den-topbar">
+    <div class="den-brand-mini">
+      <img src="./assets/logo.png?v=5" alt="H">
+      <span>HERA Vesper • Den Edition</span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button id="dashLiveBtn" class="btn sec" style="padding:5px 9px;font-size:11px">Live</button>
+      <button id="dashBackChatBtn" class="btn sec" style="padding:5px 10px;font-size:11px">المحادثة</button>
+    </div>
+  </div>
+
+  <div class="den-body">
+    <aside class="den-sidebar">
+      <div class="side-crest">
+        <img src="./assets/logo.png?v=5" alt="HERA">
+        <div><h2>HERA</h2><p>Your AI Companion</p></div>
+      </div>
+      <nav class="side-nav">
+        <button class="side-item active" data-side="home">🏠 الرئيسية</button>
+        <button class="side-item" data-side="chat">💬 المحادثة</button>
+        <button class="side-item" data-side="holo">🦊 Holo</button>
+        <button class="side-item" data-side="focus">⚡ Focus</button>
+        <button class="side-item" data-side="guardian">🛡️ Guardian</button>
+        <button class="side-item" data-side="wardrobe">👘 الخزانة</button>
+        <button class="side-item" data-side="visuals">🖼️ البصرية</button>
+        <button class="side-item" data-side="panel">📊 /panel</button>
+        <button class="side-item" data-side="settings">⚙️ الإعدادات</button>
+      </nav>
+      <div class="side-den-thumb">
+        <img src="./assets/den_bg.jpg" onerror="this.src='./assets/logo.png?v=5'" alt="العرين">
+        <span>🐾 العرين دائماً..</span>
+      </div>
+    </aside>
+
+    <div class="den-main">
+      <div class="lensbar">
+        <button class="lens-btn active" data-lens-btn="balanced">Den Spirit</button>
+        <button class="lens-btn" data-lens-btn="holo">Holo</button>
+        <button class="lens-btn" data-lens-btn="focus">Focus</button>
+        <button class="lens-btn" data-lens-btn="guardian">Guardian</button>
+      </div>
+
+      <div class="searchrow">
+        <div class="searchbox"><span style="color:var(--gold)">⌕</span><input id="globalSearch" placeholder="بحث في المهام والنشاط..."></div>
+        <button id="quickAddTaskBtn" class="btn gold" style="padding:8px 11px">+ مهمة</button>
+        <button id="quickAddNoteBtn" class="btn sec" style="padding:8px 11px">+ تدوينة</button>
+      </div>
+
+      <div class="alerts-row">
+        <span class="alert-chip hot" id="alertModeChip">Mode: Holo</span>
+        <span class="alert-chip" id="alertVaultChip">الصور محلية • IndexedDB</span>
+        <span class="alert-chip" id="alertHostChip">Host: Railway</span>
+      </div>
+
+      <div class="den-hero-row">
+        <div class="den-greeting-wrap">
+          <div class="den-greet">
+            <h1>مرحباً بك، زيدون</h1>
+            <p>مستعدة دائماً .. لمساعدتك، التفكير معك، وحماية عرينك.</p>
+          </div>
+          <div class="stat-grid">
+            <div class="den-card stat-card" id="dashAppleCard" style="cursor:pointer">
+              <div class="s-top"><span>رصيد التفاح</span><span>🍎</span></div>
+              <div class="s-val" id="dashApplesVal">0</div>
+              <div class="s-sub">اضغط لإهداء +1</div>
+            </div>
+            <div class="den-card stat-card">
+              <div class="s-top"><span>حالة هيرا</span><span id="dashDotText" style="color:var(--ok)">●</span></div>
+              <div class="s-val" id="dashStateVal" style="font-size:14px;color:var(--ok);direction:rtl">متصلة</div>
+              <div class="s-sub" id="dashHostLabel">Railway</div>
+            </div>
+            <div class="den-card stat-card">
+              <div class="s-top"><span>المهام</span><span>✅</span></div>
+              <div class="s-val" id="dashTasksCount">0</div>
+              <div class="s-sub" id="dashTasksSub">متبقية</div>
+            </div>
+            <div class="den-card stat-card">
+              <div class="s-top"><span>الوقت</span><span>🗓️</span></div>
+              <div class="s-val" id="dashClock">--:--</div>
+              <div class="s-sub" id="dashDate">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Random All-Photos Showcase Card -->
+        <div class="den-portrait-card" id="showcaseCard" title="اضغط لتكبير الصورة">
+          <img id="dashPortraitImg" src="./assets/modes/holo.jpg?v=5" onerror="this.src='./assets/logo.png?v=5'" alt="هيرا">
+          <span class="showcase-badge" id="showcaseBadge">عرض عشوائي</span>
+          <div class="showcase-ctrls">
+            <button id="showcaseShuffleBtn" class="sc-btn" title="صورة عشوائية أخرى">🔀</button>
+            <button id="showcasePlayBtn" class="sc-btn" title="إيقاف/تشغيل العرض التلقائي">⏸</button>
+          </div>
+          <div class="den-quote">
+            <p>"ما دمتُ هنا .. فالعرينُ آمن"</p>
+            <small>— HERA ♡ • <span id="dashActiveMode">Holo</span></small>
+          </div>
+        </div>
+      </div>
+
+      <div class="mid-grid">
+        <div class="den-card">
+          <div class="card-h"><h3>◎ تركيز اليوم والمهام</h3></div>
+          <div class="focus-wrap">
+            <div class="ring" id="progressRing"><b id="progressText">0%</b></div>
+            <div>
+              <div id="taskList" class="task-list"></div>
+              <div class="task-add">
+                <input id="newTaskInput" type="text" placeholder="أضف مهمة سريعة...">
+                <button id="addTaskBtn" class="btn" style="padding:7px 11px">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="den-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+          <div>
+            <div class="card-h"><h3>📖 ذاكرة هيرا</h3></div>
+            <p style="font-size:11.5px;color:var(--muted);margin-bottom:5px">همسة العرين:</p>
+            <p style="font-size:13.5px;line-height:1.68">«لا تنسَ أن تأخذ قسطاً من الراحة، فالعقل القوي يحتاج إلى هدوء أيضاً ♡»</p>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--gold)">
+              <span>مستوى التوافق</span><span>98%</span>
+            </div>
+            <div class="sync-bar"><div class="sync-fill" style="width:98%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bot-grid">
+        <div class="den-card">
+          <div class="card-h">
+            <h3>💓 حالة النظام</h3>
+            <button id="refreshSysBtn" class="btn sec" style="padding:4px 8px;font-size:11px">تحديث</button>
+          </div>
+          <div class="meter">
+            <div class="meter-row"><span>الذاكرة (RAM)</span><span id="sysRamText">--</span></div>
+            <div class="sync-bar"><div id="sysRamBar" class="sync-fill" style="width:25%;background:linear-gradient(90deg,#16a34a,#63c77b)"></div></div>
+          </div>
+          <div class="meter">
+            <div class="meter-row"><span>أعلى ذاكرة</span><span id="sysPeakText">--</span></div>
+            <div class="sync-bar"><div id="sysPeakBar" class="sync-fill" style="width:35%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></div></div>
+          </div>
+          <div class="meter-row"><span>الخيوط النشطة</span><span id="sysThreadsText">--</span></div>
+          <p id="sysCountsText" style="font-size:11px;color:var(--muted);margin-top:6px">الصور محلية • كاش IndexedDB</p>
+        </div>
+
+        <div class="den-card">
+          <div class="card-h"><h3>⚡ إجراءات سريعة</h3></div>
+          <div class="act-grid">
+            <button id="qaChat" class="act-btn"><span>💬</span>محادثة</button>
+            <button id="qaGuardian" class="act-btn"><span>🛡️</span>Guardian</button>
+            <button id="qaDream" class="act-btn"><span>✧</span>محرك الأحلام</button>
+            <button id="qaSwarm" class="act-btn"><span>⌕</span>سرب الباحثين</button>
+            <button id="qaChess" class="act-btn"><span>♞</span>الشطرنج</button>
+            <button id="qaReports" class="act-btn"><span>📊</span>/panel</button>
+          </div>
+        </div>
+
+        <div class="den-card">
+          <div class="card-h"><h3>🕒 النشاط الأخير</h3></div>
+          <div id="activityList" class="activity-list"></div>
+        </div>
+      </div>
+
+      <!-- APPS, MAIL & MORNING QUOTE CARD -->
+      <div class="den-card">
+        <div class="card-h">
+          <h3>🔗 تطبيقات وبريد هيرا</h3>
+          <button class="mini-btn on" data-open-morning="1">☀️ مقولة الصباح</button>
+        </div>
+        <div class="apps-grid">
+          <button class="app-tile" data-launch="termux"><span class="a-ico">💻</span><span>Termux</span><small>الطرفية</small></button>
+          <button class="app-tile" data-launch="whatsapp"><span class="a-ico">💬</span><span>WhatsApp</span><small>محادثة هيرا</small></button>
+          <button class="app-tile" data-launch="telegram"><span class="soon-tag">مستقبلاً</span><span class="a-ico">✈️</span><span>Telegram</span><small>قريباً</small></button>
+          <button class="app-tile" data-launch="gmail"><span class="a-ico">✉️</span><span>Gmail</span><small>البريد</small></button>
+        </div>
+        <div class="mail-row">
+          <button class="mini-btn on" data-launch="mailto">📩 مراسلة بريد هيرا</button>
+          <button class="mini-btn" data-mail-act="check_mail">📥 فحص البريد الوارد</button>
+          <button class="mini-btn" data-mail-act="send_morning_now">🌅 النشرة الصباحية</button>
+          <button class="mini-btn" data-mail-act="send_evening_now">🌙 النشرة المسائية</button>
+        </div>
+      </div>
+
+      <!-- HOLO EXTRA -->
+      <div id="holoExtra" class="lens-extra">
+        <div class="extra-grid">
+          <div class="den-card">
+            <div class="card-h"><h3>🌙 اليوميات — تسجيل المزاج</h3></div>
+            <div class="moods" id="moodBtns">
+              <button data-mood="هادئ">☾ هادئ</button><button data-mood="متعب">☁ متعب</button>
+              <button data-mood="فضولي">✧ فضولي</button><button data-mood="ممتن">♡ ممتن</button>
+            </div>
+            <p id="moodResult" style="font-size:11.5px;color:var(--muted);margin-bottom:6px">اختر الحالة الأقرب إلى مزاجك الآن.</p>
+            <svg style="width:100%;height:64px" viewBox="0 0 320 70">
+              <path d="M0 54 C35 10 50 65 85 38 S130 10 160 40 205 62 235 25 280 38 320 12" fill="none" stroke="var(--gold)" stroke-width="2"/>
+              <path d="M0 54 C35 10 50 65 85 38 S130 10 160 40 205 62 235 25 280 38 320 12 L320 70 L0 70Z" fill="rgba(230,162,76,.1)"/>
+            </svg>
+          </div>
+          <div class="den-card">
+            <div class="card-h"><h3>✧ العقل والأحلام والملخصات</h3></div>
+            <div class="act-grid">
+              <button class="act-btn" data-den-act="trigger_dream"><span>✧</span>محرك الأحلام</button>
+              <button class="act-btn" data-den-act="convene_council"><span>🏛️</span>مجلس الظل</button>
+              <button class="act-btn" data-den-act="neuro_pulse"><span>🧠</span>الأيض العصبي</button>
+              <button class="act-btn" data-den-act="run_blindspot"><span>👁️</span>النقاط العمياء</button>
+              <button class="act-btn" data-den-act="send_morning_now"><span>🌅</span>ملخص الصباح</button>
+              <button class="act-btn" data-den-act="send_evening_now"><span>🌆</span>ملخص المساء</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GUARDIAN EXTRA -->
+      <div id="guardianExtra" class="lens-extra">
+        <div class="extra-grid">
+          <div class="den-card">
+            <div class="card-h"><h3>🛡️ الأجهزة وأمان العرين</h3></div>
+            <div class="rule-row"><span>HERA Cloud Server</span><span id="guardHostTag" class="tag-pill">Online</span></div>
+            <div class="rule-row"><span>WhatsApp / Gmail Bridge</span><span class="tag-pill">متصل</span></div>
+            <div class="rule-row"><span>حماية CORS + Token</span><span id="guardTokenTag" class="tag-pill">اختياري</span></div>
+            <div class="toolbar" style="margin-top:10px">
+              <button class="btn sec" data-den-act="run_api_health">فحص الـ APIs</button>
+              <button class="btn sec" data-den-act="sync">مزامنة السحابة</button>
+              <button id="killSwitchBtn" class="btn">⛨ إيقاف طارئ</button>
+            </div>
+          </div>
+          <div class="den-card">
+            <div class="card-h"><h3>📜 قواعد الأمان وسجل التدقيق</h3></div>
+            <div class="rule-row"><span>قراءة الملفات المصرح بها</span><span class="tag-pill">آمن • فوري</span></div>
+            <div class="rule-row"><span>إرسال بريد / حذف بيانات</span><span class="tag-pill ruby">يتطلب تأكيداً</span></div>
+            <div class="rule-row"><span>أوامر الطرفية</span><span class="tag-pill ruby">Terminal Blocked</span></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+              <button class="mini-btn" data-agent="safe">اختبار آمن</button>
+              <button class="mini-btn" data-agent="sensitive">اختبار حساس</button>
+              <button class="mini-btn del" data-agent="blocked">اختبار محظور</button>
+            </div>
+            <table class="audit"><thead><tr><th>الوقت</th><th>الحدث</th><th>الحالة</th></tr></thead><tbody id="auditRows"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOCUS EXTRA -->
+      <div id="focusExtra" class="lens-extra">
+        <div class="extra-grid">
+          <div class="den-card">
+            <div class="card-h">
+              <h3>▥ إنجاز الأسبوع</h3>
+              <div style="display:flex;gap:4px">
+                <button class="mini-btn on" data-period="day">يوم</button>
+                <button class="mini-btn" data-period="week">أسبوع</button>
+                <button class="mini-btn" data-period="month">شهر</button>
+              </div>
+            </div>
+            <div class="week-bars" id="weekBars">
+              <i style="height:40%" data-day="س"></i><i style="height:60%" data-day="ح"></i>
+              <i style="height:75%" data-day="ن"></i><i style="height:52%" data-day="ث"></i>
+              <i style="height:88%" data-day="ر"></i><i style="height:64%" data-day="خ"></i>
+              <i style="height:78%" data-day="ج"></i>
+            </div>
+          </div>
+          <div class="den-card">
+            <div class="card-h"><h3 id="calTitle">🗓️ التقويم الشهري</h3></div>
+            <div class="cal" id="calendarGrid"></div>
+          </div>
+          <div class="den-card">
+            <div class="card-h"><h3>☕ جلسات التركيز وسرب الباحثين</h3></div>
+            <div class="counter-box" style="margin-bottom:12px">
+              <button id="focusMinus">−</button><strong id="focusUnitsVal">0</strong><button id="focusPlus">+</button>
+              <span style="font-size:12px;color:var(--muted)">جلسات تركيز / قهوة اليوم</span>
+            </div>
+            <div class="task-add">
+              <input id="swarmTopicInput" type="text" placeholder="أدخل موضوعاً لسرب الباحثين...">
+              <button id="runSwarmBtn" class="btn gold" style="padding:7px 11px">بحث</button>
+            </div>
+          </div>
+          <div class="den-card">
+            <div class="card-h"><h3>📌 لوحة كانبان</h3><button id="addKanbanBtn" class="mini-btn on">+ فكرة</button></div>
+            <div class="kanban" id="kanbanBoard"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="den-footer">
+    <span id="footGuardian">🛡️ Guardian: OFF</span>
+    <span id="footConn">● Connection: Checking...</span>
+    <span>HERA • Always by your side ♡</span>
+  </footer>
+</section>
+
+<!-- ==================== 4. FULL HUB MODAL (OPENED FROM DOCK ICONS) ==================== -->
+<div id="appleModal" class="glass-backdrop">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3>🍎 عرين هيرا</h3>
+      <button class="gp-close" data-close="appleModal">✕</button>
+    </div>
+
+    <div class="modal-tabs">
+      <button class="mtab active" data-mtab="wardrobe">👘 الخزانة والأنماط</button>
+      <button class="mtab" data-mtab="visuals">🖼️ الذاكرة البصرية</button>
+      <button class="mtab" data-mtab="sections">⚡ الأقسام</button>
+    </div>
+
+    <!-- Pane 1: Wardrobe + Clean 4 Mode Artworks -->
+    <div id="mpane-wardrobe" class="mpane active">
+      <div class="apple-banner">
+        <div>
+          <b id="modalAppleCount">رصيد التفاح: 0 🍎</b>
+          <small>اضغط على صورة أي نمط لتكبيرها أو تغييرها من جهازك</small>
+        </div>
+        <button id="giveAppleBtn" class="btn gold" style="padding:7px 11px">+ إهداء تفاحة</button>
+      </div>
+
+      <div class="section-title">Modes (الأنماط الأربعة — اضغط للتكبير أو التغيير)</div>
+      <div id="modeArtGrid" class="wardrobe-grid"></div>
+
+      <div class="section-title">إدارة خزانة الملابس</div>
+      <div class="toolbar">
+        <button id="openAddOutfitBtn" class="btn">+ إضافة ثوب جديد</button>
+        <button id="toggleWardrobeBtn" class="btn sec">التبديل التلقائي: --</button>
+        <button id="syncWardrobeBtn" class="btn sec" style="flex:.6">تحديث</button>
+      </div>
+      <div id="wardrobeNote" class="note-line">جارٍ قراءة حالة الخزانة...</div>
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
+    </div>
+
+    <!-- Pane 2: Visual Memory Split (Hera Self vs Memories) -->
+    <div id="mpane-visuals" class="mpane">
+      <div class="vis-subtabs">
+        <button id="visFilterSelf" class="vsub active" data-vfilter="self">🦊 هيرا سيلف (<span id="countSelf">0</span>)</button>
+        <button id="visFilterMem" class="vsub" data-vfilter="memories">🖼️ الذكريات (<span id="countMem">0</span>)</button>
+        <button id="visFilterAll" class="vsub" data-vfilter="all">الكل (<span id="countAll">0</span>)</button>
+      </div>
+      <div class="toolbar">
+        <button id="refreshVisualsBtn" class="btn">تحديث الذاكرة البصرية</button>
+        <button id="clearCacheBtn" class="btn sec">تفريغ الكاش (<span id="cacheCount">0</span>)</button>
+      </div>
+      <div id="visualsStatus" class="note-line" style="display:none"></div>
+      <div id="visualsList" class="vis-list"></div>
+    </div>
+
+    <!-- Pane 3: Sections -->
+    <div id="mpane-sections" class="mpane">
+      <div class="section-title">تطبيقات هيرا والبريد</div>
+      <div class="apps-grid">
+        <button class="app-tile" data-launch="termux"><span class="a-ico">💻</span><span>Termux</span><small>الطرفية</small></button>
+        <button class="app-tile" data-launch="whatsapp"><span class="a-ico">💬</span><span>WhatsApp</span><small>الواتساب</small></button>
+        <button class="app-tile" data-launch="telegram"><span class="soon-tag">مستقبلاً</span><span class="a-ico">✈️</span><span>Telegram</span><small>قريباً</small></button>
+        <button class="app-tile" data-launch="gmail"><span class="a-ico">✉️</span><span>Gmail</span><small>البريد</small></button>
+      </div>
+      <div class="quick-nav-grid">
+        <button class="btn gold" data-open-morning="1">☀️ مقولة الصباح (صوت)</button>
+        <button class="btn sec" data-launch="mailto">📩 مراسلة بريد هيرا</button>
+        <button class="btn sec" data-mail-act="send_morning_now">🌅 النشرة الصباحية</button>
+        <button class="btn sec" data-mail-act="send_evening_now">🌙 النشرة المسائية</button>
+        <button class="btn sec" data-mail-act="send_weekly_now">🗓️ التقرير الأسبوعي</button>
+        <button class="btn sec" data-mail-act="check_mail">📥 فحص البريد</button>
+      </div>
+      <div class="section-title">عدسات الداشبورد</div>
+      <div class="quick-nav-grid">
+        <button class="btn sec" data-open-lens="balanced">🏠 Den Spirit</button>
+        <button class="btn sec" data-open-lens="holo">🦊 Holo</button>
+        <button class="btn sec" data-open-lens="focus">⚡ Focus</button>
+        <button class="btn sec" data-open-lens="guardian">🛡️ Guardian</button>
+      </div>
+      <div class="section-title">أوامر العرين السريعة</div>
+      <div class="quick-nav-grid">
+        <button class="btn sec" data-den-act="sync">☁️ مزامنة الذاكرة</button>
+        <button class="btn sec" data-den-act="trigger_dream">✧ محرك الأحلام</button>
+        <button class="btn sec" data-den-act="convene_council">🏛️ مجلس الظل</button>
+        <button class="btn sec" data-den-act="run_api_health">💓 فحص الـ APIs</button>
+        <button id="openPanelFromModal" class="btn gold">🌐 لوحة /panel الكاملة</button>
+        <button id="openSettingsFromModal" class="btn sec">⚙️ إعدادات السيرفر</button>
+      </div>
+      <button id="clearChatFromModal" class="btn sec">🧹 مسح المحادثة المحلية</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 5. LIGHTBOX (ZOOM & CHANGE MODE IMAGE) ==================== -->
+<div id="lightboxModal" class="glass-backdrop" style="z-index:65">
+  <div class="glass-panel" style="align-items:center">
+    <div class="gp-head" style="width:100%">
+      <h3 id="lbTitle">معاينة الصورة</h3>
+      <button class="gp-close" data-close="lightboxModal">✕</button>
+    </div>
+    <img id="lbImg" class="lb-img" src="./assets/logo.png?v=5" alt="معاينة">
+    <div id="lbActions" class="toolbar" style="width:100%;display:none">
+      <button id="lbChangeBtn" class="btn gold">📷 تغيير الصورة</button>
+      <button id="lbResetBtn" class="btn sec">↺ استعادة الأصلية</button>
+    </div>
+    <input id="lbFileInput" type="file" accept="image/*" hidden>
+  </div>
+</div>
+
+<!-- ==================== 6. WARDROBE ADD / EDIT MODAL ==================== -->
+<div id="wardrobeFormModal" class="glass-backdrop" style="z-index:55">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3 id="wfTitle">إضافة ثوب جديد</h3>
+      <button class="gp-close" data-close="wardrobeFormModal">✕</button>
+    </div>
+    <input type="hidden" id="wfItemId">
+    <div id="wfFileSection">
+      <label class="flab">صورة الثوب (تُضغط تلقائياً قبل الرفع)</label>
+      <div class="preview-box">
+        <img id="wfPreview" src="./assets/logo.png?v=5" alt="معاينة">
+        <input id="wfFile" type="file" accept="image/*" class="field">
+      </div>
+    </div>
+    <div>
+      <label class="flab">اسم الثوب (title)</label>
+      <input id="wfName" class="field" placeholder="مثال: العباءة القرمزية">
+    </div>
+    <div class="form-grid">
+      <div>
+        <label class="flab">الوقت (time_tag)</label>
+        <select id="wfTime" class="field-sel">
+          <option value="any">any</option><option value="morning">morning</option>
+          <option value="afternoon">afternoon</option><option value="evening">evening</option>
+          <option value="night">night</option>
+        </select>
+      </div>
+      <div>
+        <label class="flab">المناخ / الطقس (weather_tag)</label>
+        <select id="wfWeather" class="field-sel">
+          <option value="any">any</option><option value="hot">hot</option>
+          <option value="warm">warm</option><option value="cool">cool</option>
+          <option value="cold">cold</option><option value="rain">rain</option>
+          <option value="cloudy">cloudy</option><option value="wind">wind</option>
+          <option value="dust">dust</option>
+        </select>
+      </div>
+      <div>
+        <label class="flab">Mode (mode_tag)</label>
+        <select id="wfMode" class="field-sel">
+          <option value="any">any</option><option value="holo">Holo</option>
+          <option value="normal">Normal</option><option value="focus">Focus</option>
+          <option value="guardian">Guardian</option>
+        </select>
+      </div>
+      <div>
+        <label class="flab">اليوم (day_tag)</label>
+        <select id="wfDay" class="field-sel">
+          <option value="any">any</option><option value="sat">sat</option><option value="sun">sun</option>
+          <option value="mon">mon</option><option value="tue">tue</option><option value="wed">wed</option>
+          <option value="thu">thu</option><option value="fri">fri</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="flab">الظهور في الحلم (dream_tag)</label>
+      <select id="wfDream" class="field-sel">
+        <option value="both">both</option><option value="awake">awake</option><option value="dream">dream</option>
+      </select>
+    </div>
+    <div>
+      <label class="flab">وصف الثوب الإنجليزي للرؤية (desc_en)</label>
+      <textarea id="wfDesc" class="field-area ltr" placeholder="Crimson velvet cloak with gold embroidery..."></textarea>
+    </div>
+    <button id="wfSaveBtn" class="btn gold">حفظ التعديلات</button>
+    <p id="wfMsg" style="font-size:12px;color:var(--gold);min-height:16px"></p>
+  </div>
+</div>
+
+<!-- ==================== 7. VISUAL MEMORY EDIT (4 TAG BOXES) ==================== -->
+<div id="visualEditModal" class="glass-backdrop" style="z-index:55">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3 id="veTitle">تعديل الذاكرة البصرية</h3>
+      <button class="gp-close" data-close="visualEditModal">✕</button>
+    </div>
+    <input type="hidden" id="veMemId">
+    <div>
+      <label class="flab">وسوم الاستدعاء (4 كلمات فقط — كلمة واحدة في كل خانة)</label>
+      <div class="tags4-grid">
+        <input id="veTag1" class="field" maxlength="24" placeholder="الوسم 1">
+        <input id="veTag2" class="field" maxlength="24" placeholder="الوسم 2">
+        <input id="veTag3" class="field" maxlength="24" placeholder="الوسم 3">
+        <input id="veTag4" class="field" maxlength="24" placeholder="الوسم 4">
+      </div>
+    </div>
+    <div>
+      <label class="flab">تعليقك على الصورة (user_caption)</label>
+      <input id="veCaption" class="field" placeholder="تعليقك أو سبب الصورة...">
+    </div>
+    <div>
+      <label class="flab">وصف هيرا للصورة (hera_description)</label>
+      <textarea id="veDesc" class="field-area" placeholder="وصف الصورة في الذاكرة البصرية..."></textarea>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+      <input type="checkbox" id="veSelf" style="accent-color:var(--crimson);width:16px;height:16px">
+      <span>تصنيف ضمن «هيرا سيلف» (is_self_portrait)</span>
+    </label>
+    <div class="toolbar">
+      <button id="veSaveBtn" class="btn gold">💾 حفظ التعديلات</button>
+      <button id="veDeleteBtn" class="btn" style="background:#7f1d1d">🗑️ حذف الصورة</button>
+    </div>
+    <p id="veMsg" style="font-size:12px;color:var(--gold);min-height:16px"></p>
+  </div>
+</div>
+
+<!-- ==================== 7B. MORNING MOTIVATIONAL VOICE MODAL ==================== -->
+<div id="morningModal" class="glass-backdrop" style="z-index:60">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3>☀️ مقولة الصباح بصوت هيرا</h3>
+      <button class="gp-close" data-close="morningModal">✕</button>
+    </div>
+    <div class="morning-meta">
+      <span id="mqDateLabel">صباح اليوم</span>
+      <span id="mqQuotaBadge" class="tag-pill">جاري التحميل...</span>
+    </div>
+    <div id="mqQuoteText" class="morning-quote-box">جارٍ تحضير مقولة الصباح...</div>
+    <div class="morning-player">
+      <button id="mqPlayBtn" class="btn gold">▶ استماع بصوت هيرا</button>
+      <button id="mqStopBtn" class="btn sec" style="flex:.35">⏹</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);cursor:pointer">
+      <input type="checkbox" id="mqAutoPrep" style="accent-color:var(--crimson);width:15px;height:15px">
+      <span>تحضير التسجيل الصوتي تلقائياً مرة واحدة كل صباح (موفّر للحصة)</span>
+    </label>
+    <p id="mqStatusLine" style="font-size:11px;color:var(--muted);text-align:center">تُسجَّل مرة واحدة فقط يومياً وتُحفظ في جهازك.</p>
+  </div>
+</div>
+
+<!-- ==================== 7C. TERMUX QUICK COMMANDS MODAL ==================== -->
+<div id="termuxModal" class="glass-backdrop" style="z-index:60">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3>💻 طرفية Termux • أوامر سريعة</h3>
+      <button class="gp-close" data-close="termuxModal">✕</button>
+    </div>
+    <div class="note-line">متصفح Chrome يمنع فتح Termux مباشرة (سيتفعّل الفتح التلقائي فور تغليف التطبيق كـ APK). يمكنك نسخ أي أمر أدناه بلمسة واحدة ولصقه في Termux:</div>
+    <div class="vis-list">
+      <button class="btn sec" style="text-align:right" data-copy-cmd='cd "/sdcard/11111HERA CODING"'>📂 الانتقال لمجلد المشروع</button>
+      <button class="btn sec" style="text-align:right" data-copy-cmd="python3 -m http.server 8000 --directory ../hera-app">🚀 تشغيل خادم التطبيق المحلي (8000)</button>
+      <button class="btn sec" style="text-align:right" data-copy-cmd="python3 hera_doctor.py">🩺 تشغيل فحص hera_doctor.py</button>
+      <button class="btn sec" style="text-align:right" data-copy-cmd="git status && git pull">🔄 فحص حالة Git والتحديث</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 7D. SHADOW COUNCIL MODAL ==================== -->
+<div id="councilModal" class="glass-backdrop" style="z-index:62">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3 id="councilModalTitle">🏛️ مجلس الظل</h3>
+      <button class="gp-close" data-close="councilModal">✕</button>
+    </div>
+
+    <div id="councilListView" style="display:flex;flex-direction:column;gap:10px">
+      <div class="task-add" style="margin-top:0">
+        <input id="councilQuestionInput" type="text" placeholder="اكتب قضية أو سؤالاً لعقد جلسة جديدة (أو اتركه فارغاً)...">
+        <button id="councilConveneBtn" class="btn gold" style="padding:7px 11px;white-space:nowrap">+ جلسة</button>
+      </div>
+      <div class="toolbar">
+        <button id="councilRefreshBtn" class="btn sec">🔄 تحديث الجلسات</button>
+      </div>
+      <div id="councilStatus" class="note-line">جارٍ جلب جلسات مجلس الظل...</div>
+      <div id="councilList" class="case-list"></div>
+    </div>
+
+    <div id="councilDetailView" style="display:none;flex-direction:column;gap:10px">
+      <div class="toolbar">
+        <button id="councilBackBtn" class="btn sec" style="flex:.5">← العناوين</button>
+        <button id="councilGenImgBtn" class="btn gold">🎨 لوحة القضية</button>
+      </div>
+      <img id="councilDetailImg" class="case-detail-hero" src="./assets/modes/holo.jpg?v=5" alt="مشهد الجلسة">
+      <div id="councilDetailTitle" style="font-size:15px;font-weight:700;color:var(--gold);line-height:1.5"></div>
+      <small id="councilDetailMeta" style="font-size:11px;color:var(--muted)"></small>
+      <div id="councilDetailBody" class="case-body-box"></div>
+      <div id="councilVerdictBox" class="verdict-box">
+        <h4>⚖️ الحكم النهائي</h4>
+        <div id="councilDetailVerdict"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 7E. BLINDSPOT AUDITOR MODAL ==================== -->
+<div id="blindspotModal" class="glass-backdrop" style="z-index:62">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3 id="blindModalTitle">👁️ مدقق النقاط العمياء</h3>
+      <button class="gp-close" data-close="blindspotModal">✕</button>
+    </div>
+
+    <div id="blindListView" style="display:flex;flex-direction:column;gap:10px">
+      <div class="toolbar">
+        <button id="blindRunBtn" class="btn gold">👁️ تشغيل فحص جديد</button>
+        <button id="blindRefreshBtn" class="btn sec" style="flex:.6">🔄 تحديث</button>
+      </div>
+      <div id="blindStatus" class="note-line">جارٍ جلب تقارير النقاط العمياء...</div>
+      <div id="blindList" class="case-list"></div>
+    </div>
+
+    <div id="blindDetailView" style="display:none;flex-direction:column;gap:10px">
+      <button id="blindBackBtn" class="btn sec">← العودة للعناوين</button>
+      <img id="blindDetailImg" class="case-detail-hero" src="./assets/modes/focus.jpg?v=5" alt="تقرير النقاط العمياء">
+      <div id="blindDetailTitle" style="font-size:15px;font-weight:700;color:var(--gold);line-height:1.5"></div>
+      <small id="blindDetailMeta" style="font-size:11px;color:var(--muted)"></small>
+      <div id="blindDetailBody" class="case-body-box"></div>
+      <div id="blindVerdictBox" class="verdict-box">
+        <h4>🎯 الخلاصة والحكم</h4>
+        <div id="blindDetailVerdict"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 7F. TEXT-ONLY BRIEFING MODAL ==================== -->
+<div id="briefingModal" class="glass-backdrop" style="z-index:62">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3 id="briefTitle">🌅 النشرة الصباحية</h3>
+      <button class="gp-close" data-close="briefingModal">✕</button>
+    </div>
+    <div class="toolbar">
+      <button id="briefSwitchMorning" class="btn sec">🌅 الصباحية</button>
+      <button id="briefSwitchEvening" class="btn sec">🌙 المسائية</button>
+      <button id="briefCopyBtn" class="btn gold" style="flex:.65">📋 نسخ</button>
+    </div>
+    <div id="briefBody" class="case-body-box" style="max-height:56dvh">جارٍ إعداد النشرة...</div>
+  </div>
+</div>
+
+<!-- ==================== 8. SETTINGS MODAL ==================== -->
+<div id="settingsModal" class="glass-backdrop" style="z-index:55">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3>⚙️ الربط والتبديل بين Railway و Render</h3>
+      <button class="gp-close" data-close="settingsModal">✕</button>
+    </div>
+    <div>
+      <label class="flab">رابط Railway (المؤقت حالياً)</label>
+      <input id="railwayUrl" class="field ltr" placeholder="https://hera-code-production.up.railway.app">
+    </div>
+    <div>
+      <label class="flab">رابط Render (عند تصفير الحصة)</label>
+      <input id="renderUrl" class="field ltr" placeholder="https://hera-code.onrender.com">
+    </div>
+    <div>
+      <label class="flab">رمز الأمان HERA_APP_TOKEN (اختياري)</label>
+      <input id="appToken" class="field ltr" type="password" placeholder="اتركه فارغاً إن لم تضفه في السيرفر">
+    </div>
+    <div class="form-grid">
+      <div>
+        <label class="flab">رقم واتساب هيرا (اختياري)</label>
+        <input id="waNumberInput" class="field ltr" placeholder="2189xxxxxxx">
+      </div>
+      <div>
+        <label class="flab">معرّف تليغرام مستقبلاً</label>
+        <input id="tgHandleInput" class="field ltr" placeholder="@HeraBot">
+      </div>
+    </div>
+    <div>
+      <label class="flab">بريد هيرا للمراسلة السريعة (اختياري)</label>
+      <input id="heraEmailInput" class="field ltr" placeholder="example@gmail.com">
+    </div>
+    <div class="quick-nav-grid">
+      <button id="useRailwayBtn" class="btn sec">اعتماد Railway</button>
+      <button id="useRenderBtn" class="btn sec">اعتماد Render</button>
+    </div>
+    <button id="saveSettingsBtn" class="btn">حفظ واختبار الاتصال</button>
+    <p id="testResult" style="font-size:12px;color:var(--gold);min-height:18px"></p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cleanUrl = u => (u || '').trim().replace(/\/+$/, '');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])).replace(/\n/g,'<br>');
+const VER = 'v=5';
+const LOGO_SRC = './assets/logo.png?' + VER;
+
+const MODE_LIST = [
+  {key:'Holo', sub:'Core', defaultSrc:'./assets/modes/holo.jpg?' + VER},
+  {key:'Normal', sub:'Daily', defaultSrc:'./assets/modes/normal.jpg?' + VER},
+  {key:'Focus', sub:'Deep Work', defaultSrc:'./assets/modes/focus.jpg?' + VER},
+  {key:'Guardian', sub:'Watchful', defaultSrc:'./assets/modes/guardian.jpg?' + VER}
+];
+const MODE_MIGRATE = {'هولو':'Holo','العادي':'Normal','التركيز':'Focus','الحارسة':'Guardian','holo':'Holo','normal':'Normal','focus':'Focus','guardian':'Guardian'};
+
+const DEFAULT_TASKS = [
+  {text:'مراجعة خطة المشروع', done:true},
+  {text:'تنظيم وسوم الذاكرة البصرية', done:false},
+  {text:'ممارسة الشطرنج مع هيرا ♞', done:false},
+  {text:'الاسترخاء .. فذلك مهم أيضاً ♡', done:false}
+];
+const DEFAULT_KANBAN = [
+  {col:'ideas', text:'تغليف التطبيق كـ APK'},
+  {col:'doing', text:'ضبط خزانة هيرا والبصرية'},
+  {col:'done', text:'فصل الواجهة عن Render'}
+];
+
+const state = {
+  railway: localStorage.getItem('hera_railway') || 'https://hera-code-production.up.railway.app',
+  render: localStorage.getItem('hera_render') || 'https://hera-code.onrender.com',
+  activeHost: localStorage.getItem('hera_active_host') || 'railway',
+  token: localStorage.getItem('hera_token') || '',
+  soundEnabled: localStorage.getItem('hera_sound_enabled') === '1',
+  mode: MODE_MIGRATE[localStorage.getItem('hera_mode')] || localStorage.getItem('hera_mode') || 'Holo',
+  lens: localStorage.getItem('hera_lens') || 'balanced',
+  visFilter: 'self',
+  apples: parseInt(localStorage.getItem('hera_apples') || '0', 10) || 0,
+  focusUnits: parseInt(localStorage.getItem('hera_focus_units') || '0', 10) || 0,
+  mood: localStorage.getItem('hera_mood') || '',
+  tasks: JSON.parse(localStorage.getItem('hera_tasks') || 'null') || DEFAULT_TASKS,
+  kanban: JSON.parse(localStorage.getItem('hera_kanban') || 'null') || DEFAULT_KANBAN,
+  audit: JSON.parse(localStorage.getItem('hera_audit') || 'null') || [
+    ['الآن', 'فحص اتصال السيرفر', 'مسموح'],
+    ['سابقاً', 'أمر طرفية غير مصرح', 'محظور']
+  ],
+  activity: JSON.parse(localStorage.getItem('hera_activity') || 'null') || [
+    {icon:'🏆', text:'تحديث واجهة العرين والرموز', time:'الآن'}
+  ],
+  portraitSrc: './assets/modes/holo.jpg?' + VER,
+  modeSrcMap: {},
+  localWardrobe: [],
+  serverWardrobe: [],
+  visualItems: [],
+  wardrobeEnabled: true,
+  wardrobePin: 'auto',
+  pendingBlob: null,
+  lbModeKey: null,
+  showcasePool: [],
+  showcaseCurrent: null,
+  showcasePaused: false
+};
+
+const activeUrl = () => cleanUrl(state.activeHost === 'render' ? state.render : state.railway);
+const authHeaders = (extra = {}) => { const h = {...extra}; if (state.token) h['X-Hera-Token'] = state.token; return h; };
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ===== IndexedDB Cache ===== */
+const objUrls = new Map();
+const imgCache = {
+  _db: null,
+  async open() {
+    if (this._db) return this._db;
+    return new Promise((res, rej) => {
+      const req = indexedDB.open('hera_media_cache_v1', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('blobs');
+      req.onsuccess = () => { this._db = req.result; res(this._db); };
+      req.onerror = () => rej(req.error);
+    });
+  },
+  async get(k) {
+    try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('blobs','readonly').objectStore('blobs').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; }
+  },
+  async set(k, blob) {
+    try {
+      const db = await this.open();
+      await new Promise(res => { const tx = db.transaction('blobs','readwrite'); tx.objectStore('blobs').put(blob, k); tx.oncomplete = res; tx.onerror = res; });
+      if (objUrls.has(k)) { URL.revokeObjectURL(objUrls.get(k)); objUrls.delete(k); }
+    } catch {}
+  },
+  async del(k) {
+    try {
+      const db = await this.open();
+      await new Promise(res => { const tx = db.transaction('blobs','readwrite'); tx.objectStore('blobs').delete(k); tx.oncomplete = res; });
+      if (objUrls.has(k)) { URL.revokeObjectURL(objUrls.get(k)); objUrls.delete(k); }
+    } catch {}
+  },
+  async keys() {
+    try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('blobs','readonly').objectStore('blobs').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch { return []; }
+  },
+  async count() { return (await this.keys()).filter(k => !String(k).startsWith('mode_art_')).length; },
+  async clearMediaOnly() {
+    const ks = await this.keys();
+    for (const k of ks) { if (!String(k).startsWith('mode_art_')) await this.del(k); }
+  }
+};
+
+async function cachedBlobUrl(key, url = null) {
+  if (objUrls.has(key)) return objUrls.get(key);
+  let blob = await imgCache.get(key);
+  if (!blob && url) {
+    const r = await fetch(url, {headers: authHeaders()});
+    if (!r.ok) return null;
+    blob = await r.blob();
+    await imgCache.set(key, blob);
+    updateCacheCounter();
+  }
+  if (!blob) return null;
+  const u = URL.createObjectURL(blob);
+  objUrls.set(key, u);
+  return u;
+}
+async function updateCacheCounter() { $('cacheCount').textContent = await imgCache.count(); }
+
+function compressImageFile(file, maxSide = 1080, quality = 0.86) {
+  return new Promise(resolve => {
+    const img = new Image(), tmp = URL.createObjectURL(file);
+    img.onload = () => {
+      let {width: w, height: h} = img;
+      if (w > maxSide || h > maxSide) { const r = Math.min(maxSide / w, maxSide / h); w = Math.round(w * r); h = Math.round(h * r); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#0b0a0e'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      c.toBlob(b => { URL.revokeObjectURL(tmp); resolve(b || file); }, 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(tmp); resolve(file); };
+    img.src = tmp;
+  });
+}
+
+/* ===== Sound Toggle (Red Musical Note vs Colorless + Diagonal Slash) ===== */
+function renderSoundUI() {
+  const on = state.soundEnabled;
+  const btn = $('dockSoundBtn');
+  btn.classList.toggle('sound-on', on);
+  btn.classList.toggle('sound-off', !on);
+  $('soundSlash').style.display = on ? 'none' : 'block';
+  $('dockSoundLbl').textContent = on ? 'مفعّل' : 'صامت';
+}
+const heraAudio = new Audio();
+let heraAudioUrl = null;
+function stopHeraAudio() {
+  try { heraAudio.pause(); heraAudio.currentTime = 0; } catch {}
+  if (heraAudioUrl) { URL.revokeObjectURL(heraAudioUrl); heraAudioUrl = null; }
+}
+function toggleSound() {
+  state.soundEnabled = !state.soundEnabled;
+  localStorage.setItem('hera_sound_enabled', state.soundEnabled ? '1' : '0');
+  renderSoundUI();
+  if (!state.soundEnabled) stopHeraAudio();
+  toast(state.soundEnabled ? '🎵 تم تفعيل صوت ElevenLabs' : '🔇 تم كتم الصوت');
+}
+async function speakReply(text, forcePlay = false) {
+  if ((!state.soundEnabled && !forcePlay) || !text) return;
+  const base = activeUrl();
+  if (!base) return;
+  stopHeraAudio();
+  try {
+    const r = await fetch(base + '/api/tts', {
+      method: 'POST',
+      headers: authHeaders({'Content-Type': 'application/json'}),
+      body: JSON.stringify({text: String(text), mode: state.mode})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const blob = await r.blob();
+    heraAudioUrl = URL.createObjectURL(blob);
+    heraAudio.src = heraAudioUrl;
+    await heraAudio.play();
+  } catch (e) {
+    toast('تعذّر تشغيل صوت ElevenLabs — اضغط 🔊 على الرسالة لإعادة المحاولة.');
+  }
+}
+
+/* ===== Floating Compact Apple Dock ===== */
+function toggleAppleDock(force) {
+  const wrap = $('appleDockWrap');
+  const open = typeof force === 'boolean' ? force : !wrap.classList.contains('open');
+  wrap.classList.toggle('open', open);
+  $('appleHubBtn').classList.toggle('open', open);
+}
+$('appleDockWrap').addEventListener('click', e => { if (e.target === $('appleDockWrap')) toggleAppleDock(false); });
+
+function openHubTab(tabName) {
+  toggleAppleDock(false);
+  openModal('appleModal');
+  document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('active', b.dataset.mtab === tabName));
+  document.querySelectorAll('.mpane').forEach(p => p.classList.toggle('active', p.id === 'mpane-' + tabName));
+  if (tabName === 'wardrobe') { renderModeArtGrid(); loadServerWardrobe(); }
+  if (tabName === 'visuals') { updateCacheCounter(); loadVisuals(); }
+}
+
+/* ===== Mode Artworks (4 Fixed Clean Cards + Click to Zoom or Change) ===== */
+async function initModeArts() {
+  for (const m of MODE_LIST) {
+    const customUrl = await cachedBlobUrl('mode_art_' + m.key, null);
+    state.modeSrcMap[m.key] = customUrl || m.defaultSrc;
+  }
+  state.portraitSrc = state.modeSrcMap[state.mode] || LOGO_SRC;
+  renderModeArtGrid();
+}
+
+function renderModeArtGrid() {
+  const grid = $('modeArtGrid');
+  grid.innerHTML = '';
+  MODE_LIST.forEach(m => {
+    const src = state.modeSrcMap[m.key] || m.defaultSrc;
+    const active = state.mode === m.key;
+    const card = document.createElement('div');
+    card.className = 'w-card' + (active ? ' active' : '');
+    card.innerHTML = `
+      <div class="w-thumb">
+        <img src="${esc(src)}" onerror="this.src='${LOGO_SRC}'" alt="${esc(m.key)}">
+        ${active ? '<span class="w-pin-badge">Active</span>' : ''}
+      </div>
+      <div class="w-meta">
+        <b style="direction:ltr;text-align:right">${esc(m.key)} <small style="color:var(--muted);font-weight:400">• ${esc(m.sub)}</small></b>
+        <div class="w-actions two">
+          <button class="mini-btn on" data-mact="zoom">🔍 تكبير</button>
+          <button class="mini-btn" data-mact="change">📷 تغيير</button>
+        </div>
+      </div>`;
+    card.querySelector('.w-thumb').onclick = () => openLightbox(src, `${m.key} Mode`, m.key);
+    card.querySelector('[data-mact="zoom"]').onclick = () => openLightbox(src, `${m.key} Mode`, m.key);
+    card.querySelector('[data-mact="change"]').onclick = () => { state.lbModeKey = m.key; $('lbFileInput').click(); };
+    grid.appendChild(card);
+  });
+}
+
+function openLightbox(src, title = 'معاينة الصورة', modeKey = null) {
+  state.lbModeKey = modeKey;
+  $('lbTitle').textContent = title;
+  $('lbImg').src = src || LOGO_SRC;
+  $('lbActions').style.display = modeKey ? 'flex' : 'none';
+  openModal('lightboxModal');
+}
+
+$('lbChangeBtn').onclick = () => { if (state.lbModeKey) $('lbFileInput').click(); };
+$('lbResetBtn').onclick = async () => {
+  const mk = state.lbModeKey; if (!mk) return;
+  await imgCache.del('mode_art_' + mk);
+  const def = MODE_LIST.find(x => x.key === mk)?.defaultSrc || LOGO_SRC;
+  state.modeSrcMap[mk] = def;
+  $('lbImg').src = def;
+  if (state.mode === mk) state.portraitSrc = def;
+  renderModeArtGrid();
+  rebuildShowcasePool();
+  toast(`تمت استعادة صورة ${mk} الأصلية.`);
+};
+$('lbFileInput').onchange = async e => {
+  const f = e.target.files[0]; const mk = state.lbModeKey;
+  e.target.value = '';
+  if (!f || !mk) return;
+  toast('جارٍ حفظ الصورة الجديدة...');
+  const blob = await compressImageFile(f, 1080, 0.88);
+  await imgCache.set('mode_art_' + mk, blob);
+  const u = await cachedBlobUrl('mode_art_' + mk, null);
+  state.modeSrcMap[mk] = u;
+  $('lbImg').src = u;
+  if (state.mode === mk) state.portraitSrc = u;
+  renderModeArtGrid();
+  rebuildShowcasePool();
+  showShowcaseItem({src: u, label: `${mk} Mode`});
+  toast(`تم تحديث صورة نمط ${mk} بنجاح.`);
+};
+
+/* ===== Random All-Photos Showcase in Dashboard ===== */
+async function rebuildShowcasePool() {
+  const pool = [];
+  const seen = new Set();
+  const push = (src, label) => { if (src && !seen.has(src)) { seen.add(src); pool.push({src, label}); } };
+
+  // 1. All 4 Mode Artworks
+  MODE_LIST.forEach(m => push(state.modeSrcMap[m.key] || m.defaultSrc, `${m.key} Mode`));
+
+  // 2. Local Wardrobe Images (strictly excluding mode art duplicates)
+  state.localWardrobe.forEach((lw, idx) => {
+    const nm = /^\d+\s+[a-f0-9]+$/i.test(lw.name || '') ? `خزانة هيرا #${idx + 1}` : (lw.name || 'خزانة هيرا');
+    push('./' + lw.file, nm);
+  });
+
+  // 3. Cached Wardrobe & Visual Memory Images from IndexedDB (zero bandwidth)
+  const keys = await imgCache.keys();
+  for (const k of keys) {
+    const ks = String(k);
+    if (ks.startsWith('mode_art_')) continue;
+    const u = await cachedBlobUrl(ks, null);
+    if (!u) continue;
+    if (ks.startsWith('vis_')) push(u, 'الذاكرة البصرية #' + ks.slice(4));
+    else if (ks.startsWith('ward_')) push(u, 'خزانة هيرا');
+  }
+
+  state.showcasePool = pool;
+  if (!state.showcaseCurrent && pool.length) showRandomShowcase(true);
+}
+
+function showShowcaseItem(item) {
+  if (!item) return;
+  state.showcaseCurrent = item;
+  const img = $('dashPortraitImg');
+  img.classList.add('fading');
+  setTimeout(() => {
+    img.src = item.src;
+    $('showcaseBadge').textContent = `${item.label} (${state.showcasePool.length})`;
+    img.onload = () => img.classList.remove('fading');
+    setTimeout(() => img.classList.remove('fading'), 250);
+  }, 160);
+}
+
+function showRandomShowcase(immediate = false) {
+  const pool = state.showcasePool;
+  if (!pool.length) return;
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1 && state.showcaseCurrent && pick.src === state.showcaseCurrent.src) {
+    const others = pool.filter(p => p.src !== state.showcaseCurrent.src);
+    pick = others[Math.floor(Math.random() * others.length)];
+  }
+  if (immediate) {
+    state.showcaseCurrent = pick;
+    $('dashPortraitImg').src = pick.src;
+    $('showcaseBadge').textContent = `${pick.label} (${pool.length})`;
+  } else {
+    showShowcaseItem(pick);
+  }
+}
+
+setInterval(() => {
+  if (!state.showcasePaused && $('view-dashboard').classList.contains('active') && state.showcasePool.length > 1) {
+    showRandomShowcase(false);
+  }
+}, 9000);
+
+$('showcaseShuffleBtn').onclick = e => { e.stopPropagation(); showRandomShowcase(false); };
+$('showcasePlayBtn').onclick = e => {
+  e.stopPropagation();
+  state.showcasePaused = !state.showcasePaused;
+  $('showcasePlayBtn').textContent = state.showcasePaused ? '▶' : '⏸';
+  toast(state.showcasePaused ? 'تم إيقاف التبديل العشوائي' : 'تم تشغيل التبديل العشوائي');
+};
+$('showcaseCard').onclick = () => {
+  const cur = state.showcaseCurrent || {src: $('dashPortraitImg').src, label: 'عرين هيرا'};
+  openLightbox(cur.src, cur.label, null);
+};
+
+/* ===== Navigation, Lenses & Modes ===== */
+function logActivity(icon, text) {
+  const now = new Date().toLocaleTimeString('ar-LY', {hour:'2-digit', minute:'2-digit'});
+  state.activity.unshift({icon, text, time: now});
+  state.activity = state.activity.slice(0, 6);
+  localStorage.setItem('hera_activity', JSON.stringify(state.activity));
+  renderActivity();
+}
+function renderActivity() {
+  $('activityList').innerHTML = state.activity.map(a =>
+    `<div class="activity-item"><span>${a.icon}</span><div><div>${esc(a.text)}</div><small>${esc(a.time)}</small></div></div>`
+  ).join('');
+}
+function switchView(name) {
+  toggleAppleDock(false);
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + name).classList.add('active');
+  if (name === 'dashboard') { checkHealth(); updateClock(); rebuildShowcasePool(); }
+}
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('.glass-backdrop').forEach(b => b.addEventListener('click', e => { if (e.target === b) b.classList.remove('open'); }));
+document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = () => closeModal(btn.dataset.close));
+
+document.querySelectorAll('.mtab').forEach(btn => btn.onclick = () => openHubTab(btn.dataset.mtab));
+
+function setLens(lens) {
+  state.lens = lens; localStorage.setItem('hera_lens', lens); document.body.dataset.lens = lens;
+  document.querySelectorAll('[data-lens-btn]').forEach(b => b.classList.toggle('active', b.dataset.lensBtn === lens));
+  ['holo', 'guardian', 'focus'].forEach(x => $(x + 'Extra').classList.toggle('show', lens === x));
+  if (lens === 'holo') setMode('Holo');
+  else if (lens === 'guardian') setMode('Guardian');
+  else if (lens === 'focus') setMode('Focus');
+}
+function setMode(modeName) {
+  const m = MODE_MIGRATE[modeName] || modeName || 'Holo';
+  state.mode = m; localStorage.setItem('hera_mode', m);
+  $('emblemModeLabel').textContent = `${m} Mode • HERA`;
+  $('dashActiveMode').textContent = m;
+  $('alertModeChip').textContent = `Mode: ${m}`;
+  const isGuard = m === 'Guardian';
+  $('footGuardian').textContent = `🛡️ Guardian: ${isGuard ? 'ON' : 'OFF'}`;
+  $('qaGuardian').classList.toggle('on', isGuard);
+  document.querySelectorAll('#dockModes .dock-mbtn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  if (state.modeSrcMap[m]) state.portraitSrc = state.modeSrcMap[m];
+  renderModeArtGrid();
+}
+
+function renderApples() {
+  $('topAppleCount').textContent = state.apples;
+  $('modalAppleCount').textContent = `رصيد التفاح: ${state.apples} 🍎`;
+  $('dashApplesVal').textContent = `${state.apples} 🍎`;
+}
+function giveApple(notifyChat = false) {
+  state.apples += 1; localStorage.setItem('hera_apples', String(state.apples)); renderApples();
+  logActivity('🍎', `إهداء تفاحة لهيرا (الرصيد: ${state.apples})`);
+  if (notifyChat) {
+    toggleAppleDock(false); closeModal('appleModal');
+    $('msgInput').value = 'تفضلي تفاحة حمراء يا هيرا 🍎'; updateInputIcon(); sendMsg();
+  }
+}
+
+/* ===== Server Den Actions ===== */
+async function triggerDenAction(action, payload = {}) {
+  const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
+  toast('جارٍ إرسال الأمر للسيرفر...');
+  try {
+    const r = await fetch(base + '/api/den/action', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({action, payload})});
+    const d = await r.json();
+    toast(d.message || (d.ok ? 'تم تنفيذ الأمر بنجاح.' : 'تعذّر تنفيذ الأمر.'));
+    logActivity('⚡', `${action}: ${d.message || 'تم'}`);
+  } catch { toast('تعذّر الاتصال بالسيرفر.'); }
+}
+
+/* ===== Wardrobe (Strict Separation from Mode Artworks) ===== */
+const MODE_FILE_HINTS = ['holo_art', 'normal_art', 'focus_art', 'guardian_art', 'نمط هولو', 'النمط العادي', 'نمط التركيز', 'نمط الحارسة'];
+function isModeArtEntry(entry) {
+  const txt = `${entry.file || ''} ${entry.name || ''}`.toLowerCase();
+  return MODE_FILE_HINTS.some(h => txt.includes(h));
+}
+async function loadLocalWardrobe() {
+  try {
+    const r = await fetch('./assets/wardrobe/manifest.json');
+    const all = await r.json();
+    state.localWardrobe = all.filter(it => !isModeArtEntry(it));
+  } catch { state.localWardrobe = []; }
+}
+function matchLocalAsset(serverItem) {
+  const fname = (serverItem.filename || '').replace(/\.[^.]+$/, '').toLowerCase();
+  const iid = (serverItem.id || '').toLowerCase();
+  return state.localWardrobe.find(lw => {
+    const lf = (lw.file || '').toLowerCase();
+    return (fname && fname.length >= 5 && lf.includes(fname)) || (iid && iid.length >= 5 && lf.includes(iid));
+  });
+}
+function ensureOption(sel, val) {
+  const v = String(val || '').trim(); if (!v) return;
+  if (![...sel.options].some(o => o.value === v)) { const opt = document.createElement('option'); opt.value = v; opt.textContent = v; sel.appendChild(opt); }
+  sel.value = v;
+}
+async function loadServerWardrobe() {
+  const base = activeUrl(), note = $('wardrobeNote');
+  if (!base) { note.textContent = 'أضف رابط السيرفر في الإعدادات.'; return; }
+  note.textContent = 'جارٍ جلب خزانة الملابس...';
+  try {
+    const r = await fetch(base + '/api/wardrobe', {headers: authHeaders()});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    state.serverWardrobe = d.items || [];
+    state.wardrobeEnabled = Boolean(d.enabled);
+    state.wardrobePin = d.pin || 'auto';
+    $('toggleWardrobeBtn').textContent = `التبديل التلقائي: ${state.wardrobeEnabled ? 'مفعّل' : 'موقوف'}`;
+    note.textContent = `تمت المزامنة • ${state.serverWardrobe.length} أزياء • المثبّت: ${state.wardrobePin === 'auto' ? 'Auto' : state.wardrobePin}`;
+    renderServerWardrobe();
+  } catch {
+    note.textContent = 'تعذّر الوصول إلى /api/wardrobe — تحقق من اتصال السيرفر.';
+    $('wardrobeGrid').innerHTML = '';
+  }
+}
+function renderServerWardrobe() {
+  const grid = $('wardrobeGrid'); grid.innerHTML = '';
+  const base = activeUrl();
+  state.serverWardrobe.forEach(item => {
+    const isPinned = state.wardrobePin === item.id;
+    const localHit = matchLocalAsset(item);
+    const key = 'ward_' + item.id;
+    const card = document.createElement('div');
+    card.className = 'w-card';
+    const tags = [item.time_tag, item.weather_tag, item.mode_tag, item.day_tag, item.dream_tag].filter(t => t && t !== 'any' && t !== 'both');
+    card.innerHTML = `
+      <div class="w-thumb">
+        <img src="${localHit ? './' + esc(localHit.file) : LOGO_SRC}" alt="${esc(item.title)}">
+        ${isPinned ? '<span class="w-pin-badge">Pinned</span>' : ''}
+      </div>
+      <div class="w-meta">
+        <b title="${esc(item.title)}">${esc(item.title || 'بدون اسم')}</b>
+        <div class="tags-row">${tags.length ? tags.map(t => `<span class="tag-pill">${esc(t)}</span>`).join('') : '<span class="tag-pill">Auto</span>'}</div>
+        <div class="w-actions">
+          <button class="mini-btn ${isPinned ? 'on' : ''}" data-act="pin">${isPinned ? 'فك' : 'تثبيت'}</button>
+          <button class="mini-btn" data-act="edit">تعديل</button>
+          <button class="mini-btn del" data-act="del">حذف</button>
+        </div>
+      </div>`;
+    const imgEl = card.querySelector('img');
+    if (!localHit) cachedBlobUrl(key, base + '/api/wardrobe/' + encodeURIComponent(item.id) + '.jpg').then(u => { if (u) { imgEl.src = u; rebuildShowcasePool(); } }).catch(() => {});
+    card.querySelector('.w-thumb').onclick = () => openLightbox(imgEl.src, item.title || 'ثوب هيرا', null);
+    card.querySelector('[data-act="pin"]').onclick = async () => {
+      const targetPin = isPinned ? 'auto' : item.id;
+      const r = await fetch(base + '/api/wardrobe/pin', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({item_id: targetPin})});
+      if (r.ok) { toast('تم تحديث التثبيت.'); loadServerWardrobe(); }
+    };
+    card.querySelector('[data-act="edit"]').onclick = () => openWardrobeForm(item, imgEl.src);
+    card.querySelector('[data-act="del"]').onclick = async () => {
+      if (!confirm(`حذف "${item.title}" نهائياً من الخزانة؟`)) return;
+      const r = await fetch(base + '/api/wardrobe/delete', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({item_id: item.id})});
+      if (r.ok) { await imgCache.del(key); toast('تم حذف الثوب.'); loadServerWardrobe(); rebuildShowcasePool(); }
+    };
+    grid.appendChild(card);
+  });
+}
+
+function openWardrobeForm(item = null, currentImgSrc = LOGO_SRC) {
+  state.pendingBlob = null; $('wfFile').value = ''; $('wfMsg').textContent = '';
+  if (item) {
+    $('wfTitle').textContent = 'تعديل بيانات الثوب';
+    $('wfItemId').value = item.id; $('wfFileSection').style.display = 'none';
+    $('wfName').value = item.title || '';
+    ensureOption($('wfTime'), item.time_tag || 'any'); ensureOption($('wfWeather'), item.weather_tag || 'any');
+    ensureOption($('wfMode'), item.mode_tag || 'any'); ensureOption($('wfDay'), item.day_tag || 'any');
+    ensureOption($('wfDream'), item.dream_tag || 'both'); $('wfDesc').value = item.desc_en || '';
+  } else {
+    $('wfTitle').textContent = 'إضافة ثوب جديد للخزانة';
+    $('wfItemId').value = ''; $('wfFileSection').style.display = 'block';
+    $('wfPreview').src = currentImgSrc || LOGO_SRC; $('wfName').value = '';
+    $('wfTime').value = 'any'; $('wfWeather').value = 'any'; $('wfMode').value = 'any';
+    $('wfDay').value = 'any'; $('wfDream').value = 'both'; $('wfDesc').value = '';
+  }
+  openModal('wardrobeFormModal');
+}
+$('wfFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('wfMsg').textContent = 'جارٍ ضغط الصورة محلياً...';
+  const blob = await compressImageFile(f, 1024, 0.84);
+  state.pendingBlob = blob; $('wfPreview').src = URL.createObjectURL(blob);
+  $('wfMsg').textContent = `جاهزة للرفع (${Math.round(blob.size / 1024)} KB)`;
+};
+$('wfSaveBtn').onclick = async () => {
+  const base = activeUrl(), iid = $('wfItemId').value.trim(), title = $('wfName').value.trim();
+  if (!title) { $('wfMsg').textContent = 'اكتب اسم الثوب أولاً.'; return; }
+  $('wfSaveBtn').disabled = true;
+  try {
+    if (iid) {
+      const r = await fetch(base + '/api/wardrobe/update', {
+        method:'POST', headers: authHeaders({'Content-Type':'application/json'}),
+        body: JSON.stringify({item_id: iid, title, time_tag:$('wfTime').value, weather_tag:$('wfWeather').value, mode_tag:$('wfMode').value, day_tag:$('wfDay').value, dream_tag:$('wfDream').value, desc_en:$('wfDesc').value.trim()})
+      });
+      const d = await r.json(); if (!r.ok || !d.ok) throw new Error(d.error || 'فشل الحفظ');
+      toast('تم حفظ تعديلات الثوب.');
+    } else {
+      if (!state.pendingBlob) { $('wfMsg').textContent = 'اختر صورة للثوب أولاً.'; $('wfSaveBtn').disabled = false; return; }
+      const fd = new FormData();
+      fd.append('outfit_file', state.pendingBlob, (title.replace(/[^\w\-]+/g, '_') || 'outfit') + '.jpg');
+      fd.append('title', title); fd.append('time_tag', $('wfTime').value); fd.append('weather_tag', $('wfWeather').value);
+      fd.append('mode_tag', $('wfMode').value); fd.append('day_tag', $('wfDay').value); fd.append('dream_tag', $('wfDream').value);
+      fd.append('desc_en', $('wfDesc').value.trim());
+      const r = await fetch(base + '/api/wardrobe/upload', {method:'POST', headers: authHeaders(), body: fd});
+      const d = await r.json(); if (!r.ok || !d.ok) throw new Error(d.error || 'فشل الرفع');
+      if (d.id) await imgCache.set('ward_' + d.id, state.pendingBlob);
+      toast('تمت إضافة الثوب للخزانة.');
+    }
+    closeModal('wardrobeFormModal'); loadServerWardrobe(); rebuildShowcasePool();
+  } catch (e) { $('wfMsg').textContent = 'خطأ: ' + e.message; }
+  finally { $('wfSaveBtn').disabled = false; }
+};
+
+/* ===== Visual Memory (Split Hera Self vs Memories + 4-Box Tags) ===== */
+async function loadVisuals() {
+  const base = activeUrl(), st = $('visualsStatus');
+  st.style.display = 'block'; st.textContent = 'جارٍ جلب الذكريات البصرية...';
+  try {
+    let r = await fetch(base + '/api/visuals/full?limit=80', {headers: authHeaders()});
+    if (!r.ok) r = await fetch(base + '/api/visuals?limit=80', {headers: authHeaders()});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    state.visualItems = d.items || [];
+    const selfCount = state.visualItems.filter(x => Number(x.is_self_portrait || 0) === 1).length;
+    const memCount = state.visualItems.length - selfCount;
+    $('countSelf').textContent = selfCount;
+    $('countMem').textContent = memCount;
+    $('countAll').textContent = state.visualItems.length;
+    st.textContent = `هيرا سيلف: ${selfCount} • الذكريات: ${memCount} (الأوصاف فقط • صفر صور مسحوبة تلقائياً).`;
+    renderVisualsList();
+  } catch { st.textContent = 'تعذّر جلب الذاكرة البصرية — تحقق من السيرفر.'; }
+}
+
+async function renderVisualsList() {
+  const list = $('visualsList'), base = activeUrl();
+  list.innerHTML = '';
+  const filtered = state.visualItems.filter(row => {
+    const isSelf = Number(row.is_self_portrait || 0) === 1;
+    if (state.visFilter === 'self') return isSelf;
+    if (state.visFilter === 'memories') return !isSelf;
+    return true;
+  });
+  if (!filtered.length) {
+    list.innerHTML = '<div class="note-line">لا توجد صور في هذا التصنيف حالياً.</div>'; return;
+  }
+  for (const row of filtered) {
+    const id = row.id, key = 'vis_' + id;
+    const cached = await imgCache.get(key);
+    const tags = (Array.isArray(row.recall_tags) ? row.recall_tags : []).slice(0, 4);
+    const desc = row.hera_description || row.description || row.summary || 'بدون وصف نصي';
+    const cap = row.user_caption || '';
+    const isSelf = Number(row.is_self_portrait || 0) === 1;
+    const dateStr = row.created_at ? String(row.created_at).slice(0, 16) : '';
+
+    const card = document.createElement('div');
+    card.className = 'vis-card';
+    card.innerHTML = `
+      <div class="vis-card-head">
+        <span>#${esc(id)} ${dateStr ? '• ' + esc(dateStr) : ''} <span class="tag-pill ${isSelf ? 'ruby' : ''}">${isSelf ? 'هيرا سيلف' : 'ذكرى'}</span></span>
+        <button class="mini-btn ${cached ? 'on' : ''}" data-vact="view">${cached ? 'عرض (محفوظة ✓)' : 'عرض الصورة'}</button>
+      </div>
+      ${cap ? `<div class="vis-cap">${esc(cap)}</div>` : ''}
+      <div class="vis-desc">${esc(desc)}</div>
+      <div class="tags-row">
+        ${tags.length ? tags.map(t => `<span class="tag-pill">#${esc(t)}</span>`).join('') : '<span class="tag-pill" style="opacity:.6">بلا وسوم</span>'}
+      </div>
+      <div class="vis-img-wrap" style="display:none"></div>
+      <div class="vis-foot">
+        <button class="mini-btn on" data-vact="edit">✏️ تعديل (4 وسوم)</button>
+        <button class="mini-btn del" data-vact="del">🗑️ حذف</button>
+      </div>`;
+
+    const viewBtn = card.querySelector('[data-vact="view"]');
+    const wrap = card.querySelector('.vis-img-wrap');
+    viewBtn.onclick = async () => {
+      if (wrap.style.display === 'block') { wrap.style.display = 'none'; viewBtn.textContent = 'عرض (محفوظة ✓)'; return; }
+      viewBtn.disabled = true; viewBtn.textContent = 'جارٍ التحميل...';
+      try {
+        const u = await cachedBlobUrl(key, base + '/api/visual/' + id + '.jpg');
+        if (!u) { viewBtn.textContent = 'غير متاحة'; return; }
+        wrap.innerHTML = `<img src="${u}" alt="visual #${esc(id)}">`;
+        wrap.querySelector('img').onclick = () => openLightbox(u, cap || `ذكرى #${id}`, null);
+        wrap.style.display = 'block';
+        viewBtn.textContent = 'إخفاء (محفوظة ✓)'; viewBtn.classList.add('on');
+        rebuildShowcasePool();
+      } catch { viewBtn.textContent = 'تعذّر التحميل'; }
+      finally { viewBtn.disabled = false; }
+    };
+    card.querySelector('[data-vact="edit"]').onclick = () => openVisualEdit(row);
+    card.querySelector('[data-vact="del"]').onclick = () => deleteVisualItem(id);
+    list.appendChild(card);
+  }
+}
+
+document.querySelectorAll('.vsub').forEach(btn => {
+  btn.onclick = () => {
+    state.visFilter = btn.dataset.vfilter;
+    document.querySelectorAll('.vsub').forEach(b => b.classList.toggle('active', b === btn));
+    renderVisualsList();
+  };
+});
+
+function openVisualEdit(row) {
+  $('veTitle').textContent = `تعديل الذكرى البصرية #${row.id}`;
+  $('veMemId').value = row.id;
+  const tags = (Array.isArray(row.recall_tags) ? row.recall_tags : []).slice(0, 4);
+  $('veTag1').value = tags[0] || '';
+  $('veTag2').value = tags[1] || '';
+  $('veTag3').value = tags[2] || '';
+  $('veTag4').value = tags[3] || '';
+  $('veCaption').value = row.user_caption || '';
+  $('veDesc').value = row.hera_description || '';
+  $('veSelf').checked = Number(row.is_self_portrait || 0) === 1;
+  $('veMsg').textContent = '';
+  openModal('visualEditModal');
+}
+
+async function deleteVisualItem(memId) {
+  if (!confirm(`هل تريد حذف الصورة #${memId} نهائياً من الذاكرة البصرية؟`)) return;
+  try {
+    const r = await fetch(activeUrl() + '/api/visual/delete', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({mem_id: Number(memId)})});
+    const d = await r.json(); if (!r.ok || !d.ok) throw new Error(d.error || 'فشل الحذف');
+    await imgCache.del('vis_' + memId); updateCacheCounter(); closeModal('visualEditModal');
+    toast(`تم حذف الذكرى #${memId}.`); loadVisuals(); rebuildShowcasePool();
+  } catch (e) { toast('تعذّر الحذف: ' + e.message); }
+}
+
+$('veSaveBtn').onclick = async () => {
+  const memId = Number($('veMemId').value);
+  const raw4 = [$('veTag1').value, $('veTag2').value, $('veTag3').value, $('veTag4').value];
+  const cleanTags = [];
+  raw4.forEach(v => {
+    const word = v.trim().replace(/[,،]+/g, ' ').split(/\s+/)[0] || '';
+    if (word && !cleanTags.includes(word)) cleanTags.push(word);
+  });
+  $('veSaveBtn').disabled = true; $('veMsg').textContent = 'جارٍ حفظ التعديلات...';
+  try {
+    const r = await fetch(activeUrl() + '/api/visual/update', {
+      method:'POST', headers: authHeaders({'Content-Type':'application/json'}),
+      body: JSON.stringify({
+        mem_id: memId,
+        tags: cleanTags.slice(0, 4),
+        user_caption: $('veCaption').value.trim(),
+        hera_description: $('veDesc').value.trim(),
+        is_self_portrait: $('veSelf').checked
+      })
+    });
+    const d = await r.json(); if (!r.ok || !d.ok) throw new Error(d.error || 'فشل الحفظ');
+    closeModal('visualEditModal');
+    toast('تم حفظ التعديلات والوسوم الأربعة.');
+    loadVisuals();
+  } catch (e) { $('veMsg').textContent = 'خطأ: ' + e.message; }
+  finally { $('veSaveBtn').disabled = false; }
+};
+$('veDeleteBtn').onclick = () => deleteVisualItem($('veMemId').value);
+
+/* ===== Chat & Live ===== */
+function updateEmblemDim() { $('centerEmblem').classList.toggle('dimmed', $('chatMessages').children.length > 0); }
+function addMsg(role, who, text, save = true) {
+  const div = document.createElement('div'); div.className = 'msg ' + role;
+  const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" onerror="this.src='${LOGO_SRC}'">` : '';
+  const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="margin-right:auto;padding:2px 7px;font-size:11px">🔊</button>` : '';
+  div.innerHTML = `<div class="msg-head">${av}<span>${esc(who)}</span>${playBtn}</div><div>${esc(text)}</div>`;
+  const sb = div.querySelector('[data-say]');
+  if (sb) sb.onclick = () => speakReply(text, true);
+  $('chatMessages').appendChild(div); $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+  updateEmblemDim();
+  if (save) {
+    const hist = JSON.parse(localStorage.getItem('hera_chat_hist') || '[]');
+    hist.push({role, who, text});
+    localStorage.setItem('hera_chat_hist', JSON.stringify(hist.slice(-40)));
+  }
+  return div;
+}
+function loadHistory() {
+  $('chatMessages').innerHTML = '';
+  JSON.parse(localStorage.getItem('hera_chat_hist') || '[]').forEach(m => addMsg(m.role, m.who, m.text, false));
+  updateEmblemDim();
+}
+function updateInputIcon() {
+  const has = $('msgInput').value.trim().length > 0;
+  $('micIcon').style.display = has ? 'none' : 'block';
+  $('sendIcon').style.display = has ? 'block' : 'none';
+  $('micOrSendBtn').classList.toggle('send-ready', has);
+}
+async function sendMsg(customText = null, fromLive = false) {
+  const text = (customText !== null ? customText : $('msgInput').value).trim();
+  if (!text) return;
+  const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
+  if (customText === null) { $('msgInput').value = ''; updateInputIcon(); }
+  $('micOrSendBtn').disabled = true;
+  addMsg('user', 'زيدون', text);
+  const wait = addMsg('hera', 'هيرا', 'تفكّر...', false);
+  if (fromLive) $('liveReplyBox').textContent = 'هيرا تفكّر...';
+  try {
+    const r = await fetch(base + '/chat', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({message:text})});
+    const d = await r.json();
+    wait.remove();
+    const reply = d.reply || 'لم يصل رد من الخادم.';
+    addMsg('hera', 'هيرا', reply);
+    if (fromLive) $('liveReplyBox').textContent = reply;
+    speakReply(reply);
+  } catch {
+    wait.remove();
+    addMsg('hera', 'هيرا', 'تعذّر الاتصال بالسيرفر، تحقّق من الرابط في الإعدادات.', false);
+    if (fromLive) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.';
+  } finally { $('micOrSendBtn').disabled = false; if (!fromLive) $('msgInput').focus(); }
+}
+
+let recognition = null, listening = false;
+function startVoice(inLive = false) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('الإملاء الصوتي غير مدعوم في هذا المتصفح.'); return; }
+  if (listening && recognition) { recognition.stop(); return; }
+  recognition = new SR(); recognition.lang = 'ar-SA';
+  recognition.onstart = () => {
+    listening = true; $('liveBtn').classList.add('live-on'); $('view-live').classList.add('listening');
+    $('liveStartBtn').textContent = '⏹ إيقاف الاستماع'; $('liveStateText').textContent = 'الحالة: تستمع الآن...';
+  };
+  recognition.onend = () => {
+    listening = false; $('liveBtn').classList.remove('live-on'); $('view-live').classList.remove('listening');
+    $('liveStartBtn').textContent = '🎙 بدء الاستماع'; $('liveStateText').textContent = 'الحالة: في وضع الانتظار';
+  };
+  recognition.onresult = e => {
+    const txt = e.results[0][0].transcript;
+    if (inLive) sendMsg(txt, true);
+    else { $('msgInput').value = txt; updateInputIcon(); sendMsg(); }
+  };
+  try { recognition.start(); } catch {}
+}
+
+/* ===== Health, Tasks, Calendar, Kanban, Mood & Audit ===== */
+function syncSettingsUI() {
+  $('railwayUrl').value = state.railway; $('renderUrl').value = state.render; $('appToken').value = state.token;
+  $('useRailwayBtn').classList.toggle('gold', state.activeHost === 'railway');
+  $('useRenderBtn').classList.toggle('gold', state.activeHost === 'render');
+  const hostName = state.activeHost === 'render' ? 'Render' : 'Railway';
+  $('dashHostLabel').textContent = hostName; $('alertHostChip').textContent = `Host: ${hostName}`;
+  $('guardTokenTag').textContent = state.token ? 'Token مفعّل' : 'بدون Token';
+}
+async function checkHealth() {
+  const base = activeUrl(); if (!base) { $('statusDot').className = 'status-dot err'; return; }
+  try {
+    const r = await fetch(base + '/health'); const d = await r.json();
+    $('statusDot').className = 'status-dot ok';
+    $('dashDotText').style.color = 'var(--ok)'; $('dashStateVal').textContent = 'متصلة'; $('dashStateVal').style.color = 'var(--ok)';
+    const ram = Number(d.ram_mb || 0), limit = Number(d.limit_mb || 512), peak = Number(d.peak_ram_mb || ram);
+    $('sysRamText').textContent = `${ram}/${limit} MB`; $('sysRamBar').style.width = Math.min(100, Math.round((ram / limit) * 100)) + '%';
+    $('sysPeakText').textContent = `${peak} MB`; $('sysPeakBar').style.width = Math.min(100, Math.round((peak / limit) * 100)) + '%';
+    $('sysThreadsText').textContent = d.threads ?? '--'; $('guardHostTag').textContent = `Online (${ram} MB)`;
+    $('footConn').textContent = `● Online (${state.activeHost === 'render' ? 'Render' : 'Railway'})`;
+    $('testResult').textContent = `متصل بنجاح مع ${base} (${ram} MB)`;
+    fetch(base + '/api/status', {headers: authHeaders()}).then(x => x.ok ? x.json() : null).then(st => {
+      if (!st || !st.ok) return;
+      state.apples = Number(st.apples || state.apples);
+      localStorage.setItem('hera_apples', String(state.apples)); renderApples();
+      $('sysCountsText').textContent = `الخزانة: ${st.wardrobe_count} • البصرية: ${st.visual_count} • الصور محلية`;
+      $('alertVaultChip').textContent = `الخزانة: ${st.wardrobe_count} • البصرية: ${st.visual_count}`;
+    }).catch(() => {});
+  } catch {
+    $('statusDot').className = 'status-dot err'; $('dashStateVal').textContent = 'غير متصلة'; $('dashStateVal').style.color = 'var(--danger)';
+    $('guardHostTag').textContent = 'Offline'; $('footConn').textContent = '● Offline'; $('testResult').textContent = 'تعذّر الاتصال بالسيرفر.';
+  }
+}
+
+function renderTasks(filter = '') {
+  const list = $('taskList'); list.innerHTML = '';
+  const q = filter.trim().toLowerCase();
+  state.tasks.forEach((t, idx) => {
+    if (q && !t.text.toLowerCase().includes(q)) return;
+    const row = document.createElement('label'); row.className = 'task-item' + (t.done ? ' done' : '');
+    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><span>${esc(t.text)}</span>`;
+    row.querySelector('input').onchange = e => { state.tasks[idx].done = e.target.checked; localStorage.setItem('hera_tasks', JSON.stringify(state.tasks)); renderTasks($('globalSearch').value); };
+    list.appendChild(row);
+  });
+  const total = state.tasks.length, done = state.tasks.filter(t => t.done).length, pct = Math.round((done / Math.max(1, total)) * 100);
+  $('dashTasksCount').textContent = total - done; $('dashTasksSub').textContent = `متبقية من ${total}`;
+  $('progressText').textContent = pct + '%'; $('progressRing').style.background = `conic-gradient(var(--crimson) 0 ${pct}%,rgba(255,255,255,.08) ${pct}% 100%)`;
+}
+function renderCalendar() {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), today = now.getDate();
+  const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  $('calTitle').textContent = `🗓️ ${months[m]} ${y}`;
+  const grid = $('calendarGrid'); grid.innerHTML = '';
+  ['ح','ن','ث','ر','خ','ج','س'].forEach(d => { const s = document.createElement('span'); s.className = 'head'; s.textContent = d; grid.appendChild(s); });
+  const firstDay = new Date(y, m, 1).getDay(), daysInMonth = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('span'));
+  for (let d = 1; d <= daysInMonth; d++) { const s = document.createElement('span'); s.textContent = d; if (d === today) s.className = 'today'; grid.appendChild(s); }
+}
+function renderKanban() {
+  const cols = [{id:'ideas', title:'أفكار'}, {id:'doing', title:'قيد التنفيذ'}, {id:'done', title:'مكتمل'}];
+  const nextCol = {ideas:'doing', doing:'done', done:'ideas'};
+  const board = $('kanbanBoard'); board.innerHTML = '';
+  cols.forEach(c => {
+    const box = document.createElement('div'); box.className = 'kan-col'; box.innerHTML = `<h4>${c.title}</h4>`;
+    state.kanban.forEach((it, idx) => {
+      if (it.col !== c.id) return;
+      const row = document.createElement('div'); row.className = 'kan-item';
+      row.innerHTML = `<span>${esc(it.text)}</span><small style="color:var(--gold)">↻</small>`;
+      row.onclick = () => { state.kanban[idx].col = nextCol[it.col]; localStorage.setItem('hera_kanban', JSON.stringify(state.kanban)); renderKanban(); };
+      box.appendChild(row);
+    });
+    board.appendChild(box);
+  });
+}
+function renderAudit() {
+  $('auditRows').innerHTML = state.audit.slice(0, 5).map(r =>
+    `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td style="color:${r[2]==='محظور'?'var(--danger)':'var(--ok)'}">${esc(r[2])}</td></tr>`
+  ).join('');
+}
+function updateClock() {
+  const now = new Date();
+  $('dashClock').textContent = now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  $('dashDate').textContent = now.toLocaleDateString('ar-LY', {weekday:'short', month:'numeric', day:'numeric'});
+}
+
+/* ===== Events ===== */
+$('msgInput').addEventListener('input', updateInputIcon);
+$('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+$('micOrSendBtn').onclick = () => $('msgInput').value.trim() ? sendMsg() : startVoice(false);
+$('liveBtn').onclick = () => switchView('live');
+$('dashLiveBtn').onclick = () => switchView('live');
+$('liveBackBtn').onclick = () => switchView('chat');
+$('liveStartBtn').onclick = () => startVoice(true);
+
+/* Apple & + open the compact icon dock */
+$('appleHubBtn').onclick = () => toggleAppleDock();
+$('plusActionBtn').onclick = () => toggleAppleDock();
+$('dockSoundBtn').onclick = toggleSound;
+$('dockWardrobeBtn').onclick = () => openHubTab('wardrobe');
+$('dockVisualsBtn').onclick = () => openHubTab('visuals');
+$('dockAppleBtn').onclick = () => giveApple(true);
+$('dockDashBtn').onclick = () => switchView('dashboard');
+$('dockSectionsBtn').onclick = () => openHubTab('sections');
+document.querySelectorAll('#dockModes .dock-mbtn').forEach(b => b.onclick = () => { setMode(b.dataset.mode); toast(`Mode: ${b.dataset.mode}`); toggleAppleDock(false); });
+
+$('openSettingsBtn').onclick = () => openModal('settingsModal');
+$('statusDot').onclick = checkHealth;
+$('openDashBtn').onclick = () => switchView('dashboard');
+$('dashBackChatBtn').onclick = () => switchView('chat');
+$('giveAppleBtn').onclick = () => giveApple(true);
+$('dashAppleCard').onclick = () => giveApple(false);
+$('openAddOutfitBtn').onclick = () => openWardrobeForm(null);
+$('syncWardrobeBtn').onclick = loadServerWardrobe;
+$('toggleWardrobeBtn').onclick = async () => {
+  const r = await fetch(activeUrl() + '/api/wardrobe/toggle', {method:'POST', headers: authHeaders()});
+  if (r.ok) { toast('تم تبديل وضع الخزانة التلقائي.'); loadServerWardrobe(); }
+};
+$('refreshVisualsBtn').onclick = loadVisuals;
+$('clearCacheBtn').onclick = async () => {
+  if (!confirm('تفريغ كاش الصور المحفوظة داخل التطبيق؟ (صور الأنماط المخصّصة ستبقى محفوظة)')) return;
+  await imgCache.clearMediaOnly(); updateCacheCounter(); toast('تم تفريغ كاش الصور.'); loadServerWardrobe(); loadVisuals(); rebuildShowcasePool();
+};
+
+document.querySelectorAll('[data-lens-btn]').forEach(btn => btn.onclick = () => setLens(btn.dataset.lensBtn));
+document.querySelectorAll('[data-open-lens]').forEach(btn => btn.onclick = () => { closeModal('appleModal'); switchView('dashboard'); setLens(btn.dataset.openLens); });
+document.querySelectorAll('[data-den-act]').forEach(btn => btn.onclick = () => triggerDenAction(btn.dataset.denAct));
+
+$('openPanelFromModal').onclick = () => { closeModal('appleModal'); window.open(activeUrl() + '/panel', '_blank'); };
+$('openSettingsFromModal').onclick = () => { closeModal('appleModal'); openModal('settingsModal'); };
+$('clearChatFromModal').onclick = () => { localStorage.removeItem('hera_chat_hist'); loadHistory(); closeModal('appleModal'); };
+
+document.querySelectorAll('.side-item').forEach(btn => {
+  btn.onclick = () => {
+    const a = btn.dataset.side;
+    document.querySelectorAll('.side-item').forEach(x => x.classList.toggle('active', x === btn));
+    if (a === 'chat') switchView('chat');
+    else if (a === 'home') setLens('balanced');
+    else if (['holo','focus','guardian'].includes(a)) setLens(a);
+    else if (a === 'wardrobe') openHubTab('wardrobe');
+    else if (a === 'visuals') openHubTab('visuals');
+    else if (a === 'panel') window.open(activeUrl() + '/panel', '_blank');
+    else if (a === 'settings') openModal('settingsModal');
+  };
+});
+
+$('qaChat').onclick = () => switchView('chat');
+$('qaGuardian').onclick = () => { setLens(state.lens === 'guardian' ? 'balanced' : 'guardian'); setMode(state.mode === 'Guardian' ? 'Holo' : 'Guardian'); };
+$('qaDream').onclick = () => triggerDenAction('trigger_dream');
+$('qaSwarm').onclick = () => { const t = prompt('اكتب موضوع البحث لسرب الباحثين:'); if (t && t.trim()) triggerDenAction('run_swarm', {topic: t.trim()}); };
+$('qaChess').onclick = () => { switchView('chat'); $('msgInput').value = 'هيرا، لنلعب جولة شطرنج! ♞'; updateInputIcon(); sendMsg(); };
+$('qaReports').onclick = () => window.open(activeUrl() + '/panel', '_blank');
+$('refreshSysBtn').onclick = checkHealth;
+
+$('addTaskBtn').onclick = () => { const v = $('newTaskInput').value.trim(); if (!v) return; state.tasks.push({text:v, done:false}); localStorage.setItem('hera_tasks', JSON.stringify(state.tasks)); $('newTaskInput').value = ''; renderTasks(); logActivity('📝', `مهمة جديدة: ${v}`); };
+$('quickAddTaskBtn').onclick = () => { const v = prompt('عنوان المهمة الجديدة:'); if (v && v.trim()) { state.tasks.push({text:v.trim(), done:false}); localStorage.setItem('hera_tasks', JSON.stringify(state.tasks)); renderTasks(); toast('أضيفت المهمة.'); } };
+$('quickAddNoteBtn').onclick = () => { const v = prompt('اكتب تدوينة سريعة للعرين:'); if (v && v.trim()) { logActivity('🗒️', v.trim()); toast('حُفظت التدوينة.'); } };
+$('globalSearch').addEventListener('input', e => renderTasks(e.target.value));
+
+$('focusUnitsVal').textContent = state.focusUnits;
+$('focusPlus').onclick = () => { state.focusUnits++; localStorage.setItem('hera_focus_units', String(state.focusUnits)); $('focusUnitsVal').textContent = state.focusUnits; };
+$('focusMinus').onclick = () => { state.focusUnits = Math.max(0, state.focusUnits - 1); localStorage.setItem('hera_focus_units', String(state.focusUnits)); $('focusUnitsVal').textContent = state.focusUnits; };
+$('runSwarmBtn').onclick = () => { const t = $('swarmTopicInput').value.trim(); if (t) { triggerDenAction('run_swarm', {topic: t}); $('swarmTopicInput').value = ''; } };
+$('addKanbanBtn').onclick = () => { const t = prompt('أضف فكرة إلى لوحة كانبان:'); if (t && t.trim()) { state.kanban.unshift({col:'ideas', text:t.trim()}); localStorage.setItem('hera_kanban', JSON.stringify(state.kanban)); renderKanban(); } };
+
+document.querySelectorAll('#moodBtns button').forEach(b => {
+  if (b.dataset.mood === state.mood) b.classList.add('selected');
+  b.onclick = () => { state.mood = b.dataset.mood; localStorage.setItem('hera_mood', state.mood); document.querySelectorAll('#moodBtns button').forEach(x => x.classList.toggle('selected', x === b)); $('moodResult').textContent = `تم تسجيل مزاجك: ${state.mood}`; logActivity('🌙', `تسجيل المزاج: ${state.mood}`); };
+});
+if (state.mood) $('moodResult').textContent = `آخر مزاج مسجّل: ${state.mood}`;
+
+document.querySelectorAll('[data-period]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-period]').forEach(x => x.classList.toggle('on', x === b));
+  const vals = {day:[65,40,80,35,90,55,72], week:[40,60,75,52,88,64,78], month:[45,30,60,75,50,85,68]};
+  $('weekBars').querySelectorAll('i').forEach((el, i) => el.style.height = vals[b.dataset.period][i] + '%');
+});
+
+document.querySelectorAll('[data-agent]').forEach(b => b.onclick = () => {
+  const k = b.dataset.agent, t = new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  if (k === 'safe') { state.audit.unshift([t, 'قراءة ملف مصرح', 'مسموح']); toast('تنفيذ آمن فوري.'); }
+  else if (k === 'sensitive') { if (confirm('هذا الإجراء حساس. هل توافق على تنفيذه؟')) { state.audit.unshift([t, 'إجراء حساس بموافقة', 'مسموح']); toast('تم تسجيل الموافقة.'); } }
+  else { state.audit.unshift([t, 'محاولة أمر طرفية', 'محظور']); toast('تم الحظر: أوامر الطرفية معطّلة.'); }
+  localStorage.setItem('hera_audit', JSON.stringify(state.audit.slice(0, 8))); renderAudit();
+});
+$('killSwitchBtn').onclick = () => {
+  if (!confirm('تأكيد الإيقاف الطارئ المحلي وتفعيل وضع Guardian؟')) return;
+  setMode('Guardian');
+  state.audit.unshift([new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}), 'تفعيل الإيقاف الطارئ', 'مسموح']);
+  localStorage.setItem('hera_audit', JSON.stringify(state.audit.slice(0, 8))); renderAudit(); toast('تم تفعيل وضع Guardian.');
+};
+
+$('useRailwayBtn').onclick = () => { state.activeHost = 'railway'; localStorage.setItem('hera_active_host', 'railway'); syncSettingsUI(); checkHealth(); };
+$('useRenderBtn').onclick = () => { state.activeHost = 'render'; localStorage.setItem('hera_active_host', 'render'); syncSettingsUI(); checkHealth(); };
+$('saveSettingsBtn').onclick = () => {
+  state.railway = cleanUrl($('railwayUrl').value); state.render = cleanUrl($('renderUrl').value); state.token = $('appToken').value.trim();
+  localStorage.setItem('hera_railway', state.railway); localStorage.setItem('hera_render', state.render); localStorage.setItem('hera_token', state.token);
+  syncSettingsUI(); checkHealth();
+};
+
+/* ===== Init ===== */
+syncSettingsUI();
+renderSoundUI();
+renderApples();
+renderTasks();
+renderActivity();
+renderCalendar();
+renderKanban();
+renderAudit();
+loadHistory();
+Promise.all([initModeArts(), loadLocalWardrobe()]).then(() => {
+  setLens(state.lens);
+  setMode(state.mode);
+  rebuildShowcasePool();
+});
+updateClock();
+updateCacheCounter();
+setInterval(updateClock, 30000);
+checkHealth();
+
+/* === HERA_APPS_MORNING_PATCH_V1 JS === */
+(function(){
+  const isAndroid = /android/i.test(navigator.userAgent || '');
+  const getCfg = (k, def='') => (localStorage.getItem(k) || def).trim();
+
+  function syncAppCfgInputs() {
+    if ($('waNumberInput')) $('waNumberInput').value = getCfg('hera_wa_num');
+    if ($('tgHandleInput')) $('tgHandleInput').value = getCfg('hera_tg_handle');
+    if ($('heraEmailInput')) $('heraEmailInput').value = getCfg('hera_email_addr');
+  }
+  syncAppCfgInputs();
+  $('saveSettingsBtn').addEventListener('click', () => {
+    localStorage.setItem('hera_wa_num', ($('waNumberInput')?.value || '').trim());
+    localStorage.setItem('hera_tg_handle', ($('tgHandleInput')?.value || '').trim());
+    localStorage.setItem('hera_email_addr', ($('heraEmailInput')?.value || '').trim());
+  });
+
+  function launchApp(kind) {
+    closeModal('appleModal');
+    if (kind === 'termux') {
+      if (window.HeraNative && typeof window.HeraNative.openApp === 'function') {
+        window.HeraNative.openApp('com.termux');
+        return;
+      }
+      openModal('termuxModal');
+      return;
+    }
+    if (kind === 'whatsapp') {
+      const num = getCfg('hera_wa_num').replace(/[^0-9]/g, '');
+      if (isAndroid) {
+        if (num) {
+          const fb = encodeURIComponent('https://wa.me/' + num);
+          window.location.href = 'intent://send?phone=' + num + '#Intent;scheme=whatsapp;S.browser_fallback_url=' + fb + ';end';
+        } else {
+          const fb = encodeURIComponent('https://web.whatsapp.com');
+          window.location.href = 'intent://send?text=#Intent;scheme=whatsapp;S.browser_fallback_url=' + fb + ';end';
+        }
+      } else {
+        window.open(num ? ('https://wa.me/' + num) : 'https://web.whatsapp.com', '_blank');
+      }
+      return;
+    }
+    if (kind === 'telegram') {
+      const tg = getCfg('hera_tg_handle').replace(/^@/, '');
+      if (isAndroid) {
+        if (tg) {
+          const fb = encodeURIComponent('https://t.me/' + tg);
+          window.location.href = 'intent://resolve?domain=' + encodeURIComponent(tg) + '#Intent;scheme=tg;S.browser_fallback_url=' + fb + ';end';
+        } else {
+          const fb = encodeURIComponent('https://web.telegram.org');
+          window.location.href = 'intent://msg#Intent;scheme=tg;S.browser_fallback_url=' + fb + ';end';
+        }
+      } else {
+        window.open(tg ? ('https://t.me/' + encodeURIComponent(tg)) : 'https://web.telegram.org', '_blank');
+      }
+      return;
+    }
+    if (kind === 'gmail') {
+      if (window.HeraNative && typeof window.HeraNative.openApp === 'function') {
+        window.HeraNative.openApp('com.google.android.gm');
+        return;
+      }
+      if (isAndroid) {
+        const fb = encodeURIComponent('https://mail.google.com/mail/u/0/#inbox');
+        window.location.href = 'intent:#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=' + fb + ';end';
+      } else {
+        window.open('https://mail.google.com/mail/u/0/#inbox', '_blank');
+      }
+      return;
+    }
+    if (kind === 'mailto') {
+      const addr = getCfg('hera_email_addr');
+      if (!addr) toast('يمكنك حفظ بريد هيرا في الإعدادات لتعبئته تلقائياً.');
+      window.location.href = 'mailto:' + encodeURIComponent(addr || '') + '?subject=' + encodeURIComponent('رسالة إلى هيرا');
+    }
+  }
+
+  document.querySelectorAll('[data-copy-cmd]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const cmd = btn.dataset.copyCmd || '';
+      try {
+        await navigator.clipboard.writeText(cmd);
+        toast('تم نسخ الأمر — الصقه في Termux.');
+      } catch {
+        prompt('انسخ الأمر:', cmd);
+      }
+    });
+  });
+
+  async function runMailAction(act) {
+    const base = activeUrl();
+    if (!base) { openModal('settingsModal'); return; }
+    toast('جارٍ تنفيذ أمر البريد...');
+    try {
+      const r = await fetch(base + '/api/mail/action', {
+        method: 'POST',
+        headers: authHeaders({'Content-Type': 'application/json'}),
+        body: JSON.stringify({action: act})
+      });
+      const d = await r.json();
+      toast(d.message || (d.ok ? 'تم تنفيذ أمر البريد.' : 'تعذّر تنفيذ الأمر.'));
+      logActivity('✉️', d.message || act);
+    } catch {
+      toast('تعذّر الوصول إلى /api/mail/action — تأكد من رفع تعديل السيرفر.');
+    }
+  }
+
+  document.querySelectorAll('[data-launch]').forEach(b => b.addEventListener('click', () => launchApp(b.dataset.launch)));
+  document.querySelectorAll('[data-mail-act]').forEach(b => b.addEventListener('click', () => runMailAction(b.dataset.mailAct)));
+
+  /* ===== Daily Morning Motivational Quote (1x/day Cached Audio) ===== */
+  const mqAudio = new Audio();
+  let mqAudioUrl = null;
+  let mqCurrentDate = '';
+
+  const autoPrepEl = $('mqAutoPrep');
+  autoPrepEl.checked = localStorage.getItem('hera_mq_autoprep') !== '0';
+  autoPrepEl.onchange = () => localStorage.setItem('hera_mq_autoprep', autoPrepEl.checked ? '1' : '0');
+
+  function stopMqAudio() {
+    try { mqAudio.pause(); mqAudio.currentTime = 0; } catch {}
+    $('mqPlayBtn').textContent = '▶ استماع بصوت هيرا';
+  }
+  mqAudio.onended = () => { $('mqPlayBtn').textContent = '▶ إعادة الاستماع'; };
+
+  async function fetchMorningQuoteMeta() {
+    const base = activeUrl();
+    if (!base) return null;
+    try {
+      const r = await fetch(base + '/api/morning-quote', {headers: authHeaders()});
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (!d || !d.ok) return null;
+      mqCurrentDate = d.date || new Date().toISOString().slice(0, 10);
+      localStorage.setItem('hera_mq_last_meta', JSON.stringify(d));
+      return d;
+    } catch {
+      try { return JSON.parse(localStorage.getItem('hera_mq_last_meta') || 'null'); } catch { return null; }
+    }
+  }
+
+  async function ensureMorningAudio(dateStr, playNow = false) {
+    const key = 'morning_audio_' + dateStr;
+    const base = activeUrl();
+    let blob = await imgCache.get(key);
+    if (!blob) {
+      if (!base) return false;
+      $('mqStatusLine').textContent = 'جارٍ تسجيل صوت هيرا لهذا الصباح (مرة واحدة فقط)...';
+      $('mqPlayBtn').disabled = true;
+      try {
+        const r = await fetch(base + '/api/morning-quote/audio?d=' + encodeURIComponent(dateStr), {headers: authHeaders()});
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        blob = await r.blob();
+        await imgCache.set(key, blob);
+        updateCacheCounter();
+      } catch {
+        $('mqStatusLine').textContent = 'تعذّر تحميل الصوت الآن — اضغط استماع للمحاولة مجدداً.';
+        $('mqPlayBtn').disabled = false;
+        return false;
+      }
+      $('mqPlayBtn').disabled = false;
+    }
+    $('mqStatusLine').textContent = '✓ محفوظة محلياً لليوم (صفر استهلاك إضافي من الحصة).';
+    if (playNow && blob) {
+      stopMqAudio();
+      if (mqAudioUrl) URL.revokeObjectURL(mqAudioUrl);
+      mqAudioUrl = URL.createObjectURL(blob);
+      mqAudio.src = mqAudioUrl;
+      try {
+        await mqAudio.play();
+        $('mqPlayBtn').textContent = '⏸ إيقاف مؤقت';
+      } catch {
+        $('mqPlayBtn').textContent = '▶ اضغط للاستماع';
+      }
+    }
+    return true;
+  }
+
+  async function openMorningWindow(isAutoMorning = false) {
+    toggleAppleDock(false);
+    closeModal('appleModal');
+    const meta = await fetchMorningQuoteMeta();
+    if (!meta) {
+      if (!isAutoMorning) toast('تعذّر جلب مقولة الصباح — تحقق من اتصال السيرفر.');
+      return;
+    }
+    $('mqDateLabel').textContent = 'صباح ' + (meta.date || '');
+    $('mqQuoteText').textContent = meta.quote || '';
+    $('mqQuotaBadge').textContent = `${meta.char_count || (meta.quote || '').length} حرفاً فقط`;
+    const cachedAlready = Boolean(await imgCache.get('morning_audio_' + meta.date));
+    $('mqStatusLine').textContent = cachedAlready
+      ? '✓ التسجيل الصوتي محفوظ محلياً لليوم وجاهز فوراً.'
+      : 'اضغط «استماع» لتشغيل وحفظ تسجيل اليوم مرة واحدة.';
+    openModal('morningModal');
+    if (isAutoMorning) localStorage.setItem('hera_mq_shown_date', meta.date);
+    if (!cachedAlready && autoPrepEl.checked) {
+      ensureMorningAudio(meta.date, false);
+    }
+  }
+
+  $('mqPlayBtn').onclick = () => {
+    if (!mqAudio.paused && mqAudio.src) {
+      mqAudio.pause();
+      $('mqPlayBtn').textContent = '▶ متابعة الاستماع';
+      return;
+    }
+    if (mqCurrentDate) ensureMorningAudio(mqCurrentDate, true);
+  };
+  $('mqStopBtn').onclick = stopMqAudio;
+
+  $('dockMorningBtn').onclick = () => openMorningWindow(false);
+  document.querySelectorAll('[data-open-morning]').forEach(b => b.addEventListener('click', () => openMorningWindow(false)));
+
+  // Auto-open once each morning (between 04:00 and 13:59 local time, or first open of the day)
+  setTimeout(async () => {
+    const meta = await fetchMorningQuoteMeta();
+    if (!meta || !meta.date) return;
+    const lastShown = localStorage.getItem('hera_mq_shown_date') || '';
+    if (lastShown !== meta.date) {
+      openMorningWindow(true);
+    }
+  }, 1400);
+})();
+
+
+/* === HERA_COUNCIL_BLINDSPOT_BRIEFING_UI_V1 JS === */
+(function(){
+  const ENTITY_ART = {
+    H: () => state.modeSrcMap.Holo || './assets/modes/holo.jpg?v=5',
+    N: () => state.modeSrcMap.Normal || './assets/modes/normal.jpg?v=5',
+    F: () => state.modeSrcMap.Focus || './assets/modes/focus.jpg?v=5',
+    G: () => state.modeSrcMap.Guardian || './assets/modes/guardian.jpg?v=5'
+  };
+  const ENTITY_LABEL = {H:'Holo', N:'Normal', F:'Focus', G:'Guardian'};
+  let councilCache = [], activeCouncilItem = null;
+  let blindCache = [];
+
+  function artForEntity(ent, fallbackIdx = 0) {
+    const k = String(ent || '').trim().toUpperCase().slice(0, 1);
+    if (ENTITY_ART[k]) return ENTITY_ART[k]();
+    const list = ['H','F','G','N'];
+    return ENTITY_ART[list[fallbackIdx % list.length]]();
+  }
+
+  /* ----- SHADOW COUNCIL ----- */
+  async function loadCouncilSessions() {
+    const base = activeUrl(), st = $('councilStatus'), list = $('councilList');
+    $('councilListView').style.display = 'flex';
+    $('councilDetailView').style.display = 'none';
+    if (!base) { st.textContent = 'أضف رابط السيرفر في الإعدادات أولاً.'; return; }
+    st.textContent = 'جارٍ جلب جلسات مجلس الظل...';
+    list.innerHTML = '';
+    try {
+      const r = await fetch(base + '/api/council/sessions', {headers: authHeaders()});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      councilCache = d.items || [];
+      if (!councilCache.length) {
+        st.textContent = 'لا توجد جلسات مسجّلة بعد — اكتب قضية واضغط «+ جلسة» لعقد أول اجتماع.';
+        return;
+      }
+      st.textContent = `تم جلب ${councilCache.length} جلسة — اضغط على أي عنوان لقراءة القضية حتى الحكم.`;
+      for (const item of councilCache) {
+        const cachedKey = 'council_img_' + item.id;
+        const cachedUrl = await cachedBlobUrl(cachedKey, null);
+        const thumbSrc = cachedUrl || artForEntity(item.entity, item.idx);
+        const card = document.createElement('div');
+        card.className = 'case-card';
+        card.innerHTML = `
+          <img class="case-thumb" src="${esc(thumbSrc)}" onerror="this.src='${LOGO_SRC}'" alt="جلسة">
+          <div class="case-info">
+            <b>${esc(item.title)}</b>
+            <small>${item.date ? esc(item.date) + ' • ' : ''}الكيان الغالب: ${esc(ENTITY_LABEL[String(item.entity||'').toUpperCase().slice(0,1)] || item.entity || 'HERA')}</small>
+          </div>`;
+        card.onclick = () => openCouncilDetail(item, thumbSrc);
+        list.appendChild(card);
+      }
+    } catch {
+      st.textContent = 'تعذّر جلب جلسات مجلس الظل — تأكد من رفع تعديل hera_cloud_server.py إلى Railway.';
+    }
+  }
+
+  function openCouncilDetail(item, thumbSrc) {
+    activeCouncilItem = item;
+    $('councilListView').style.display = 'none';
+    $('councilDetailView').style.display = 'flex';
+    $('councilDetailImg').src = thumbSrc || artForEntity(item.entity, item.idx);
+    $('councilDetailTitle').textContent = item.title || 'جلسة مجلس الظل';
+    $('councilDetailMeta').textContent = `${item.date || ''} ${item.entity ? '• الكيان الغالب: ' + (ENTITY_LABEL[String(item.entity).toUpperCase().slice(0,1)] || item.entity) : ''}`;
+    $('councilDetailBody').textContent = item.full_text || [item.round1, item.round2].filter(Boolean).join('\n\n') || 'لا توجد تفاصيل إضافية.';
+    if (item.verdict) {
+      $('councilVerdictBox').style.display = 'block';
+      $('councilDetailVerdict').textContent = item.verdict;
+    } else {
+      $('councilVerdictBox').style.display = 'none';
+    }
+  }
+
+  function openCouncilModal() {
+    toggleAppleDock(false); closeModal('appleModal');
+    openModal('councilModal');
+    loadCouncilSessions();
+  }
+
+  $('councilBackBtn').onclick = () => {
+    $('councilDetailView').style.display = 'none';
+    $('councilListView').style.display = 'flex';
+  };
+  $('councilRefreshBtn').onclick = loadCouncilSessions;
+  $('councilConveneBtn').onclick = async () => {
+    const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
+    const q = $('councilQuestionInput').value.trim();
+    $('councilConveneBtn').disabled = true;
+    try {
+      const r = await fetch(base + '/api/council/convene', {
+        method:'POST', headers: authHeaders({'Content-Type':'application/json'}),
+        body: JSON.stringify({question: q})
+      });
+      const d = await r.json();
+      toast(d.message || 'تم إرسال طلب عقد الجلسة.');
+      $('councilQuestionInput').value = '';
+      setTimeout(loadCouncilSessions, 4000);
+    } catch { toast('تعذّر عقد جلسة مجلس الظل.'); }
+    finally { $('councilConveneBtn').disabled = false; }
+  };
+  $('councilGenImgBtn').onclick = async () => {
+    if (!activeCouncilItem) return;
+    const base = activeUrl(), key = 'council_img_' + activeCouncilItem.id;
+    $('councilGenImgBtn').disabled = true; $('councilGenImgBtn').textContent = 'جارٍ تحميل اللوحة...';
+    try {
+      const u = await cachedBlobUrl(key, base + '/api/council/image/' + activeCouncilItem.idx + '.jpg');
+      if (u) {
+        $('councilDetailImg').src = u;
+        toast('تم عرض وحفظ لوحة القضية محلياً.');
+      } else toast('تعذّر توليد لوحة لهذه الجلسة.');
+    } catch { toast('تعذّر جلب لوحة القضية.'); }
+    finally { $('councilGenImgBtn').disabled = false; $('councilGenImgBtn').textContent = '🎨 لوحة القضية'; }
+  };
+
+  /* ----- BLINDSPOT AUDITOR ----- */
+  async function loadBlindspotAudits() {
+    const base = activeUrl(), st = $('blindStatus'), list = $('blindList');
+    $('blindListView').style.display = 'flex';
+    $('blindDetailView').style.display = 'none';
+    if (!base) { st.textContent = 'أضف رابط السيرفر في الإعدادات أولاً.'; return; }
+    st.textContent = 'جارٍ جلب تقارير النقاط العمياء...';
+    list.innerHTML = '';
+    try {
+      const r = await fetch(base + '/api/blindspot/audits', {headers: authHeaders()});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      blindCache = d.items || [];
+      if (!blindCache.length) {
+        st.textContent = 'لا توجد تقارير نقاط عمياء بعد — اضغط «تشغيل فحص جديد» للبدء.';
+        return;
+      }
+      st.textContent = `تم جلب ${blindCache.length} تقرير — اضغط على أي عنوان لقراءة الفحص كاملاً حتى الخلاصة.`;
+      const pool = ['F','G','H','N'];
+      blindCache.forEach((item, i) => {
+        const thumbSrc = artForEntity(pool[i % pool.length], i);
+        const card = document.createElement('div');
+        card.className = 'case-card';
+        card.innerHTML = `
+          <img class="case-thumb" src="${esc(thumbSrc)}" onerror="this.src='${LOGO_SRC}'" alt="نقاط عمياء">
+          <div class="case-info">
+            <b>${esc(item.title)}</b>
+            <small>${item.date ? esc(item.date) : 'تقرير النقاط العمياء #' + (i + 1)}</small>
+          </div>`;
+        card.onclick = () => openBlindDetail(item, thumbSrc);
+        list.appendChild(card);
+      });
+    } catch {
+      st.textContent = 'تعذّر جلب تقارير النقاط العمياء — تأكد من رفع تعديل hera_cloud_server.py إلى Railway.';
+    }
+  }
+
+  function openBlindDetail(item, thumbSrc) {
+    $('blindListView').style.display = 'none';
+    $('blindDetailView').style.display = 'flex';
+    $('blindDetailImg').src = thumbSrc || artForEntity('F', 0);
+    $('blindDetailTitle').textContent = item.title || 'تقرير النقاط العمياء';
+    $('blindDetailMeta').textContent = item.date || '';
+    $('blindDetailBody').textContent = item.full_text || 'لا توجد تفاصيل إضافية.';
+    if (item.verdict && item.verdict !== item.full_text) {
+      $('blindVerdictBox').style.display = 'block';
+      $('blindDetailVerdict').textContent = item.verdict;
+    } else {
+      $('blindVerdictBox').style.display = 'none';
+    }
+  }
+
+  function openBlindspotModal() {
+    toggleAppleDock(false); closeModal('appleModal');
+    openModal('blindspotModal');
+    loadBlindspotAudits();
+  }
+
+  $('blindBackBtn').onclick = () => {
+    $('blindDetailView').style.display = 'none';
+    $('blindListView').style.display = 'flex';
+  };
+  $('blindRefreshBtn').onclick = loadBlindspotAudits;
+  $('blindRunBtn').onclick = async () => {
+    const base = activeUrl(); if (!base) { openModal('settingsModal'); return; }
+    $('blindRunBtn').disabled = true;
+    try {
+      const r = await fetch(base + '/api/blindspot/run', {method:'POST', headers: authHeaders()});
+      const d = await r.json();
+      toast(d.message || 'بدأ فحص النقاط العمياء.');
+      setTimeout(loadBlindspotAudits, 4000);
+    } catch { toast('تعذّر تشغيل فحص النقاط العمياء.'); }
+    finally { $('blindRunBtn').disabled = false; }
+  };
+
+  /* ----- TEXT-ONLY MORNING & EVENING BRIEFINGS (NO EMAIL) ----- */
+  async function openBriefingModal(kind) {
+    toggleAppleDock(false); closeModal('appleModal');
+    const isMorning = kind === 'morning';
+    $('briefTitle').textContent = isMorning ? '🌅 النشرة الصباحية' : '🌙 النشرة المسائية';
+    $('briefSwitchMorning').classList.toggle('gold', isMorning);
+    $('briefSwitchEvening').classList.toggle('gold', !isMorning);
+    $('briefBody').textContent = 'جارٍ إعداد النشرة كتابياً (دون بريد إلكتروني)...';
+    openModal('briefingModal');
+    const base = activeUrl();
+    if (!base) { $('briefBody').textContent = 'أضف رابط السيرفر في الإعدادات أولاً.'; return; }
+    try {
+      const r = await fetch(base + '/api/briefing/' + kind, {headers: authHeaders()});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || 'failed');
+      $('briefTitle').textContent = (isMorning ? '🌅 ' : '🌙 ') + (d.title || (isMorning ? 'النشرة الصباحية' : 'النشرة المسائية'));
+      $('briefBody').textContent = d.text || 'لا توجد بيانات متاحة حالياً لهذه النشرة.';
+    } catch {
+      $('briefBody').textContent = 'تعذّر جلب النشرة — تأكد من رفع تعديل hera_cloud_server.py إلى Railway.';
+    }
+  }
+
+  $('briefSwitchMorning').onclick = () => openBriefingModal('morning');
+  $('briefSwitchEvening').onclick = () => openBriefingModal('evening');
+  $('briefCopyBtn').onclick = async () => {
+    const txt = $('briefBody').textContent || '';
+    try { await navigator.clipboard.writeText(txt); toast('تم نسخ نص النشرة.'); }
+    catch { toast('حدّد النص لنسخه.'); }
+  };
+
+  /* ----- REWIRE EXISTING BUTTONS CLEANLY (CAPTURE PHASE) ----- */
+  document.querySelectorAll('[data-den-act="convene_council"]').forEach(b => {
+    b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); openCouncilModal(); }, true);
+  });
+  document.querySelectorAll('[data-den-act="run_blindspot"]').forEach(b => {
+    b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); openBlindspotModal(); }, true);
+  });
+  document.querySelectorAll('[data-den-act="send_morning_now"], [data-mail-act="send_morning_now"]').forEach(b => {
+    b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); openBriefingModal('morning'); }, true);
+  });
+  document.querySelectorAll('[data-den-act="send_evening_now"], [data-mail-act="send_evening_now"]').forEach(b => {
+    b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); openBriefingModal('evening'); }, true);
+  });
+})();
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
