@@ -164,7 +164,7 @@ body{
 .composer-pill input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--text);font-size:14px;padding:6px;direction:rtl;text-align:right}
 .composer-pill input::placeholder{color:#8f7c78}
 .attach-menu{
-  position:absolute;bottom:calc(100% + 6px);left:12px;z-index:40;
+  position:absolute;bottom:calc(100% + 6px);right:12px;z-index:40;
   min-width:190px;padding:7px;border-radius:16px;
   background:rgba(22,12,17,.96);border:1px solid rgba(212,175,55,.35);
   box-shadow:0 12px 30px rgba(0,0,0,.62);backdrop-filter:blur(14px);
@@ -201,6 +201,26 @@ body{
   background:rgba(255,255,255,.06);color:#e0c9c3;cursor:pointer;flex-shrink:0;
 }
 .img-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.chat-img-viewer{
+  position:fixed;inset:0;z-index:999;background:rgba(8,5,7,.94);
+  backdrop-filter:blur(8px);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:16px;
+}
+.chat-img-viewer[hidden]{display:none!important}
+.chat-img-viewer img{
+  max-width:100%;max-height:82vh;object-fit:contain;
+  border-radius:12px;border:1px solid rgba(212,175,55,.4);
+  box-shadow:0 12px 36px rgba(0,0,0,.75);
+}
+.civ-bar{
+  position:fixed;top:14px;left:14px;right:14px;
+  display:flex;justify-content:space-between;align-items:center;z-index:1000;
+}
+.civ-close{
+  width:38px;height:38px;border-radius:50%;
+  border:1px solid rgba(212,175,55,.45);background:rgba(28,14,19,.92);
+  color:#fff;font-size:17px;cursor:pointer;
+}
 .img-act-btn{
   text-decoration:none;padding:4px 10px;font-size:12px;display:inline-flex;
   align-items:center;gap:4px;cursor:pointer;
@@ -2255,6 +2275,30 @@ async function saveBubbleToVisual(btn, imageUrl, caption) {
   } catch { btn.textContent = orig; btn.disabled = false; toast('تعذّر الاتصال بالسيرفر.'); }
 }
 
+function openChatImgViewer(imageUrl) {
+  let ov = $('chatImgViewer');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'chatImgViewer';
+    ov.className = 'chat-img-viewer';
+    ov.innerHTML = `
+      <div class="civ-bar">
+        <a id="civDl" class="mini-btn img-act-btn" download="hera_art.jpg">💾 حفظ</a>
+        <button type="button" id="civClose" class="civ-close" title="إغلاق">✕</button>
+      </div>
+      <img id="civImg" alt="معاينة الصورة">
+    `;
+    ov.onclick = (e) => { if (e.target === ov) ov.hidden = true; };
+    document.body.appendChild(ov);
+    $('civClose').onclick = () => { ov.hidden = true; };
+  }
+  $('civImg').src = imageUrl;
+  const dl = $('civDl');
+  dl.href = imageUrl;
+  dl.download = 'hera_art_' + Date.now() + '.jpg';
+  ov.hidden = false;
+}
+
 function attachImageToBubble(div, imageUrl, opts = {}) {
   const role = opts.role || 'hera';
   const caption = opts.caption || '';
@@ -2265,7 +2309,7 @@ function attachImageToBubble(div, imageUrl, opts = {}) {
   img.src = imageUrl;
   img.alt = role === 'user' ? 'صورة مرفقة' : 'لوحة من هيرا';
   img.style.cssText = 'max-width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
-  img.onclick = () => window.open(imageUrl, '_blank');
+  img.onclick = () => openChatImgViewer(imageUrl);
   wrap.appendChild(img);
 
   const actions = document.createElement('div');
