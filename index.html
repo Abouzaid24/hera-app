@@ -133,7 +133,7 @@ body{
 }
 .center-emblem img{
   width:min(300px,74vw);height:min(300px,74vw);object-fit:contain;
-  opacity:.42;
+  opacity:.92;
   filter:drop-shadow(0 0 26px rgba(201,42,62,.32));
   transition:opacity .35s ease;
 }
@@ -514,7 +514,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
     <div class="chat-stage">
       <div id="centerEmblem" class="center-emblem">
-        <img src="./assets/logo_wm.png?v=6" alt="HERA">
+        <img src="./assets/logo_wm.png?v=7" alt="HERA">
         <span id="emblemModeLabel" class="emblem-mode">Holo Mode • HERA</span>
       </div>
       <div id="chatMessages" class="chat-messages"></div>
@@ -602,7 +602,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
 <!-- ==================== 2. HERA LIVE VIEW ==================== -->
 <section id="view-live" class="view">
-  <div class="live-orb"><img src="./assets/logo.png?v=5" alt="HERA Live"></div>
+  <div class="live-orb"><img src="./assets/logo.png?v=7" alt="HERA Live"></div>
   <h2 style="color:var(--gold);letter-spacing:1.5px">Hera Live</h2>
   <p id="liveStateText" style="font-size:12px;color:var(--muted)">مساحة هادئة للتفاعل الصوتي المباشر مع هيرا</p>
   <div class="live-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -617,7 +617,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 <section id="view-dashboard" class="view">
   <div class="den-topbar">
     <div class="den-brand-mini">
-      <img src="./assets/logo.png?v=5" alt="H">
+      <img src="./assets/logo.png?v=7" alt="H">
       <span>HERA Vesper • Den Edition</span>
     </div>
     <div style="display:flex;gap:6px">
@@ -629,7 +629,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
   <div class="den-body">
     <aside class="den-sidebar">
       <div class="side-crest">
-        <img src="./assets/logo_wm.png?v=6" alt="HERA">
+        <img src="./assets/logo_wm.png?v=7" alt="HERA">
         <div><h2>HERA</h2><p>Your AI Companion</p></div>
       </div>
       <nav class="side-nav">
@@ -644,7 +644,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <button class="side-item" data-side="settings">⚙️ الإعدادات</button>
       </nav>
       <div class="side-den-thumb">
-        <img src="./assets/den_bg.jpg" onerror="this.src='./assets/logo.png?v=5'" alt="العرين">
+        <img src="./assets/den_bg.jpg" onerror="this.src='./assets/logo.png?v=7'" alt="العرين">
         <span>🐾 العرين دائماً..</span>
       </div>
     </aside>
@@ -701,7 +701,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
         <!-- Random All-Photos Showcase Card -->
         <div class="den-portrait-card" id="showcaseCard" title="اضغط لتكبير الصورة">
-          <img id="dashPortraitImg" src="./assets/modes/holo.jpg?v=5" onerror="this.src='./assets/logo.png?v=5'" alt="هيرا">
+          <img id="dashPortraitImg" src="./assets/modes/holo.jpg?v=5" onerror="this.src='./assets/logo.png?v=7'" alt="هيرا">
           <span class="showcase-badge" id="showcaseBadge">عرض عشوائي</span>
           <div class="showcase-ctrls">
             <button id="showcaseShuffleBtn" class="sc-btn" title="صورة عشوائية أخرى">🔀</button>
@@ -1005,7 +1005,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
       <h3 id="lbTitle">معاينة الصورة</h3>
       <button class="gp-close" data-close="lightboxModal">✕</button>
     </div>
-    <img id="lbImg" class="lb-img" src="./assets/logo.png?v=5" alt="معاينة">
+    <img id="lbImg" class="lb-img" src="./assets/logo.png?v=7" alt="معاينة">
     <div id="lbActions" class="toolbar" style="width:100%;display:none">
       <button id="lbChangeBtn" class="btn gold">📷 تغيير الصورة</button>
       <button id="lbResetBtn" class="btn sec">↺ استعادة الأصلية</button>
@@ -1025,7 +1025,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
     <div id="wfFileSection">
       <label class="flab">صورة الثوب (تُضغط تلقائياً قبل الرفع)</label>
       <div class="preview-box">
-        <img id="wfPreview" src="./assets/logo.png?v=5" alt="معاينة">
+        <img id="wfPreview" src="./assets/logo.png?v=7" alt="معاينة">
         <input id="wfFile" type="file" accept="image/*" class="field">
       </div>
     </div>
@@ -1292,7 +1292,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 const $ = id => document.getElementById(id);
 const cleanUrl = u => (u || '').trim().replace(/\/+$/, '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])).replace(/\n/g,'<br>');
-const VER = 'v=5';
+const VER = 'v=7';
 const LOGO_SRC = './assets/logo.png?' + VER;
 
 const MODE_LIST = [
