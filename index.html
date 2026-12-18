@@ -133,13 +133,16 @@ body{
 }
 .center-emblem img{
   width:min(300px,74vw);height:min(300px,74vw);object-fit:contain;
-  filter:drop-shadow(0 0 34px rgba(201,42,62,.48));
+  opacity:.42;
+  filter:drop-shadow(0 0 26px rgba(201,42,62,.32));
+  transition:opacity .35s ease;
 }
 .center-emblem .emblem-mode{
   font-size:11.5px;color:var(--gold);letter-spacing:1.3px;direction:ltr;
   background:rgba(15,8,12,.76);border:1px solid var(--border);padding:4px 13px;border-radius:999px;
 }
-.center-emblem.dimmed{opacity:.24;transform:translate(-50%,-52%) scale(.92)}
+.center-emblem.dimmed{opacity:.38;transform:translate(-50%,-52%) scale(.92)}
+.center-emblem.dimmed img{opacity:.32}
 .chat-messages{position:relative;z-index:2;flex:1;overflow-y:auto;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
 .msg{max-width:min(86%,680px);padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.68;word-wrap:break-word;backdrop-filter:blur(8px)}
 .msg.user{align-self:flex-start;background:linear-gradient(135deg,rgba(78,18,30,.8),rgba(42,12,20,.84));border:1px solid rgba(209,46,66,.42)}
@@ -511,7 +514,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
     <div class="chat-stage">
       <div id="centerEmblem" class="center-emblem">
-        <img src="./assets/logo.png?v=5" alt="HERA">
+        <img src="./assets/logo_wm.png?v=6" alt="HERA">
         <span id="emblemModeLabel" class="emblem-mode">Holo Mode • HERA</span>
       </div>
       <div id="chatMessages" class="chat-messages"></div>
@@ -626,7 +629,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
   <div class="den-body">
     <aside class="den-sidebar">
       <div class="side-crest">
-        <img src="./assets/logo.png?v=5" alt="HERA">
+        <img src="./assets/logo_wm.png?v=6" alt="HERA">
         <div><h2>HERA</h2><p>Your AI Companion</p></div>
       </div>
       <nav class="side-nav">
