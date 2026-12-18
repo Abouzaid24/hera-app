@@ -2003,25 +2003,58 @@ $('veDeleteBtn').onclick = () => deleteVisualItem($('veMemId').value);
 
 /* ===== Chat & Live ===== */
 function updateEmblemDim() { $('centerEmblem').classList.toggle('dimmed', $('chatMessages').children.length > 0); }
-function addMsg(role, who, text, save = true) {
+function addMsg(role, who, text, save = true, imageUrl = null) {
   const div = document.createElement('div'); div.className = 'msg ' + role;
   const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" onerror="this.src='${LOGO_SRC}'">` : '';
   const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="margin-right:auto;padding:2px 7px;font-size:11px">🔊</button>` : '';
   div.innerHTML = `<div class="msg-head">${av}<span>${esc(who)}</span>${playBtn}</div><div>${esc(text)}</div>`;
   const sb = div.querySelector('[data-say]');
   if (sb) sb.onclick = () => speakReply(text, true);
+  if (typeof imageUrl === 'string' && (imageUrl.startsWith('data:image/') || imageUrl.startsWith('https://'))) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start';
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = 'لوحة من هيرا';
+    img.style.cssText = 'max-width:100%;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
+    img.onclick = () => window.open(imageUrl, '_blank');
+    const dl = document.createElement('a');
+    dl.href = imageUrl;
+    dl.download = 'hera_art_' + Date.now() + '.jpg';
+    dl.className = 'mini-btn';
+    dl.textContent = '💾 حفظ الصورة';
+    dl.style.cssText = 'text-decoration:none;padding:4px 10px;font-size:12px;display:inline-block';
+    wrap.appendChild(img);
+    wrap.appendChild(dl);
+    div.appendChild(wrap);
+  }
   $('chatMessages').appendChild(div); $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
   updateEmblemDim();
   if (save) {
     const hist = JSON.parse(localStorage.getItem('hera_chat_hist') || '[]');
-    hist.push({role, who, text});
-    localStorage.setItem('hera_chat_hist', JSON.stringify(hist.slice(-40)));
+    const entry = {role, who, text};
+    if (typeof imageUrl === 'string' && imageUrl.startsWith('data:image/')) entry.image = imageUrl;
+    hist.push(entry);
+    const trimmed = hist.slice(-40);
+    let keptImgs = 0;
+    for (let i = trimmed.length - 1; i >= 0; i--) {
+      if (trimmed[i].image) {
+        keptImgs++;
+        if (keptImgs > 2) delete trimmed[i].image;
+      }
+    }
+    try {
+      localStorage.setItem('hera_chat_hist', JSON.stringify(trimmed));
+    } catch {
+      trimmed.forEach(m => { delete m.image; });
+      try { localStorage.setItem('hera_chat_hist', JSON.stringify(trimmed)); } catch {}
+    }
   }
   return div;
 }
 function loadHistory() {
   $('chatMessages').innerHTML = '';
-  JSON.parse(localStorage.getItem('hera_chat_hist') || '[]').forEach(m => addMsg(m.role, m.who, m.text, false));
+  JSON.parse(localStorage.getItem('hera_chat_hist') || '[]').forEach(m => addMsg(m.role, m.who, m.text, false, m.image || null));
   updateEmblemDim();
 }
 function updateInputIcon() {
@@ -2044,7 +2077,7 @@ async function sendMsg(customText = null, fromLive = false) {
     const d = await r.json();
     wait.remove();
     const reply = d.reply || 'لم يصل رد من الخادم.';
-    addMsg('hera', 'هيرا', reply);
+    addMsg('hera', 'هيرا', reply, true, d.image || null);
     if (fromLive) $('liveReplyBox').textContent = reply;
     speakReply(reply);
   } catch {
