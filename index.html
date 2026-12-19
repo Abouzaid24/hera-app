@@ -156,11 +156,12 @@ body{
 .session-banner-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .session-btn{padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;background:rgba(201,42,62,.32);border:1px solid rgba(230,162,76,.55);color:var(--gold)}
 .session-close{width:24px;height:24px;border-radius:999px;background:transparent;border:1px solid rgba(230,162,76,.28);color:var(--muted);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
-.hera-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 45%,rgba(90,18,32,.34),#070407 68%);transition:opacity .42s ease,visibility .42s ease}
+.hera-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(circle at 50% 46%,rgba(110,20,38,.42),#070407 70%);transition:opacity .45s ease,visibility .45s ease}
 .hera-splash.hide{opacity:0;visibility:hidden;pointer-events:none}
-.hera-splash img{width:min(265px,68vw);height:min(265px,68vw);object-fit:contain;filter:drop-shadow(0 0 32px rgba(209,46,66,.52));animation:splashPop .55s ease}
-.hera-splash-title{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:17px;font-weight:800;letter-spacing:1.4px;color:var(--gold);text-shadow:0 0 14px rgba(230,162,76,.42)}
-@keyframes splashPop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.hera-splash img{width:min(360px,86vw);height:min(360px,86vw);object-fit:contain;filter:drop-shadow(0 0 42px rgba(209,46,66,.62));animation:splashExpand .75s cubic-bezier(.22,1,.36,1) both}
+.hera-splash-title{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:20px;font-weight:800;letter-spacing:1.8px;color:var(--gold);text-shadow:0 0 18px rgba(230,162,76,.55);animation:splashFade .6s .15s ease both}
+@keyframes splashExpand{from{opacity:.85;transform:scale(.45)}to{opacity:1;transform:scale(1)}}
+@keyframes splashFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
 .composer-wrap{position:relative;z-index:10;padding:8px 12px 13px}
 .composer-pill{
@@ -550,7 +551,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 </head>
 <body data-lens="balanced">
 <div id="heraSplash" class="hera-splash" aria-hidden="true">
-  <img src="./assets/icon-512.png?v=8" alt="HERA.OS">
+  <img src="./assets/logo_wm.png?v=9" alt="HERA.OS">
   <div class="hera-splash-title">[ ⚡ HERA.OS ] ❯</div>
 </div>
 <div id="toast" class="toast"></div>
@@ -2799,9 +2800,18 @@ window.addEventListener('pagehide', touchLastActive);
 (function initLaunchSplash(){
   const sp = $('heraSplash');
   if (!sp) return;
-  const hide = () => { sp.classList.add('hide'); setTimeout(() => { try { sp.remove(); } catch {} }, 460); };
+  let done = false;
+  const hide = () => {
+    if (done) return;
+    done = true;
+    sp.classList.add('hide');
+    setTimeout(() => { try { sp.remove(); } catch {} }, 480);
+  };
   sp.onclick = hide;
-  setTimeout(hide, 750);
+  const schedule = () => setTimeout(hide, 1250);
+  if (document.readyState === 'complete') schedule();
+  else window.addEventListener('load', schedule, {once: true});
+  setTimeout(hide, 2600);
 })();
 loadHistory();
 Promise.all([initModeArts(), loadLocalWardrobe()]).then(() => {
