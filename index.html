@@ -147,9 +147,20 @@ body{
 .msg{max-width:min(86%,680px);padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.68;word-wrap:break-word;backdrop-filter:blur(8px)}
 .msg.user{align-self:flex-start;background:linear-gradient(135deg,rgba(78,18,30,.8),rgba(42,12,20,.84));border:1px solid rgba(209,46,66,.42)}
 .msg.hera{align-self:flex-end;background:rgba(19,12,17,.84);border:1px solid var(--border)}
-.msg-head{display:flex;align-items:center;gap:7px;margin-bottom:4px}
-.msg-head img{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:top;border:1px solid var(--gold)}
-.msg-head span{font-size:11px;font-weight:700;color:var(--gold)}
+.msg-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.msg-head img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;border:1.5px solid var(--gold);box-shadow:0 0 12px rgba(230,162,76,.34);flex-shrink:0;cursor:pointer}
+.msg-head span{font-size:13px;font-weight:700;color:var(--gold)}
+.msg-head span.hera-tag{font-size:15px;font-weight:800;letter-spacing:.6px;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;color:var(--gold);text-shadow:0 0 10px rgba(230,162,76,.32)}
+.session-banner{position:relative;z-index:12;margin:6px 12px 2px;padding:8px 11px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(24,13,19,.92);border:1px solid rgba(230,162,76,.4);box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:12px;color:var(--text)}
+.session-banner[hidden]{display:none}
+.session-banner-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.session-btn{padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;background:rgba(201,42,62,.32);border:1px solid rgba(230,162,76,.55);color:var(--gold)}
+.session-close{width:24px;height:24px;border-radius:999px;background:transparent;border:1px solid rgba(230,162,76,.28);color:var(--muted);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.hera-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 45%,rgba(90,18,32,.34),#070407 68%);transition:opacity .42s ease,visibility .42s ease}
+.hera-splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+.hera-splash img{width:min(265px,68vw);height:min(265px,68vw);object-fit:contain;filter:drop-shadow(0 0 32px rgba(209,46,66,.52));animation:splashPop .55s ease}
+.hera-splash-title{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:17px;font-weight:800;letter-spacing:1.4px;color:var(--gold);text-shadow:0 0 14px rgba(230,162,76,.42)}
+@keyframes splashPop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
 
 .composer-wrap{position:relative;z-index:10;padding:8px 12px 13px}
 .composer-pill{
@@ -538,6 +549,10 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 </style>
 </head>
 <body data-lens="balanced">
+<div id="heraSplash" class="hera-splash" aria-hidden="true">
+  <img src="./assets/icon-512.png?v=8" alt="HERA.OS">
+  <div class="hera-splash-title">[ ⚡ HERA.OS ] ❯</div>
+</div>
 <div id="toast" class="toast"></div>
 
 <!-- ==================== 1. CHAT VIEW ==================== -->
@@ -566,6 +581,11 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
       <div class="top-right">
         <span id="statusDot" class="status-dot" title="حالة الاتصال"></span>
+        <button id="newChatBtn" class="icon-btn" title="محادثة جديدة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+        </button>
         <button id="openSettingsBtn" class="icon-btn" title="الإعدادات">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -575,9 +595,16 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
     </header>
 
     <div class="chat-stage">
+      <div id="sessionBanner" class="session-banner" hidden>
+        <span id="sessionBannerText">🕒 مرّ أكثر من ساعتين — بدأت محادثة جديدة</span>
+        <div class="session-banner-actions">
+          <button type="button" id="restorePrevChatBtn" class="session-btn">استعادة السابقة</button>
+          <button type="button" id="dismissSessionBannerBtn" class="session-close" title="إغلاق">✕</button>
+        </div>
+      </div>
       <div id="centerEmblem" class="center-emblem">
         <img src="./assets/logo_wm.png?v=7" alt="HERA">
-        <span id="emblemModeLabel" class="emblem-mode">Holo Mode • HERA</span>
+        <span id="emblemModeLabel" class="emblem-mode">[ ⚡ HERA.OS ] • Holo Mode</span>
       </div>
       <div id="chatMessages" class="chat-messages"></div>
     </div>
@@ -2089,13 +2116,89 @@ $('veDeleteBtn').onclick = () => deleteVisualItem($('veMemId').value);
 
 /* ===== Chat & Live ===== */
 function updateEmblemDim() { $('centerEmblem').classList.toggle('dimmed', $('chatMessages').children.length > 0); }
+const HERA_CHAT_LABEL = '[ ⚡ HERA.OS ] ❯';
+const INACTIVITY_NEW_CHAT_MS = 2 * 60 * 60 * 1000;
+
+function touchLastActive() {
+  try { localStorage.setItem('hera_last_active_ts', String(Date.now())); } catch {}
+}
+
+function showSessionBanner(msg, canRestore = true) {
+  const b = $('sessionBanner');
+  if (!b) return;
+  const t = $('sessionBannerText');
+  const r = $('restorePrevChatBtn');
+  if (t) t.textContent = msg;
+  if (r) r.hidden = !canRestore;
+  b.hidden = false;
+}
+
+function hideSessionBanner() {
+  const b = $('sessionBanner');
+  if (b) b.hidden = true;
+}
+
+function startFreshChat(reasonText = '✨ بدأت محادثة جديدة') {
+  const curRaw = localStorage.getItem('hera_chat_hist') || '[]';
+  let curArr = [];
+  try { curArr = JSON.parse(curRaw); } catch {}
+  if (Array.isArray(curArr) && curArr.length > 0) {
+    try { localStorage.setItem('hera_prev_chat_hist', JSON.stringify(curArr)); } catch {}
+    localStorage.removeItem('hera_chat_hist');
+    $('chatMessages').innerHTML = '';
+    updateEmblemDim();
+    showSessionBanner(reasonText, true);
+  } else {
+    $('chatMessages').innerHTML = '';
+    updateEmblemDim();
+    if (reasonText) toast('المحادثة فارغة وجاهزة بالفعل.');
+  }
+  touchLastActive();
+}
+
+function restorePreviousChat() {
+  const prevRaw = localStorage.getItem('hera_prev_chat_hist') || '';
+  if (!prevRaw) { hideSessionBanner(); return; }
+  try {
+    const prevArr = JSON.parse(prevRaw);
+    if (Array.isArray(prevArr) && prevArr.length > 0) {
+      localStorage.setItem('hera_chat_hist', JSON.stringify(prevArr));
+      localStorage.removeItem('hera_prev_chat_hist');
+      $('chatMessages').innerHTML = '';
+      prevArr.forEach(m => addMsg(m.role, m.who, m.text, false, m.image || null));
+      updateEmblemDim();
+      hideSessionBanner();
+      toast('تمت استعادة المحادثة السابقة.');
+    }
+  } catch {}
+  touchLastActive();
+}
+
+function checkInactivityReset() {
+  const lastTs = parseInt(localStorage.getItem('hera_last_active_ts') || '0', 10) || 0;
+  const curRaw = localStorage.getItem('hera_chat_hist') || '[]';
+  let curArr = [];
+  try { curArr = JSON.parse(curRaw); } catch {}
+  if (lastTs > 0 && Array.isArray(curArr) && curArr.length > 0 && (Date.now() - lastTs) >= INACTIVITY_NEW_CHAT_MS) {
+    startFreshChat('🕒 مرّ أكثر من ساعتين — بدأت محادثة جديدة');
+    return true;
+  }
+  touchLastActive();
+  return false;
+}
+
 function addMsg(role, who, text, save = true, imageUrl = null) {
   const div = document.createElement('div'); div.className = 'msg ' + role;
-  const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" onerror="this.src='${LOGO_SRC}'">` : '';
+  const displayWho = role === 'hera' ? HERA_CHAT_LABEL : who;
+  const whoCls = role === 'hera' ? ' class="hera-tag" dir="ltr"' : '';
+  const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" alt="HERA.OS" onerror="this.src='${LOGO_SRC}'">` : '';
   const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="margin-right:auto;padding:2px 7px;font-size:11px">🔊</button>` : '';
-  div.innerHTML = `<div class="msg-head">${av}<span>${esc(who)}</span>${playBtn}</div><div>${esc(text)}</div>`;
+  div.innerHTML = `<div class="msg-head">${av}<span${whoCls}>${esc(displayWho)}</span>${playBtn}</div><div>${esc(text)}</div>`;
+  const avImg = div.querySelector('.msg-head img');
+  if (avImg) avImg.onclick = () => { if (typeof openLightbox === 'function') openLightbox(avImg.src, HERA_CHAT_LABEL); };
   const sb = div.querySelector('[data-say]');
   if (sb) sb.onclick = () => speakReply(text, true);
+  if (save) { hideSessionBanner(); touchLastActive(); }
   if (typeof imageUrl === 'string' && (imageUrl.startsWith('data:image/') || imageUrl.startsWith('https://'))) {
     attachImageToBubble(div, imageUrl, {role, caption: text});
   }
@@ -2123,7 +2226,8 @@ function addMsg(role, who, text, save = true, imageUrl = null) {
   }
   return div;
 }
-function loadHistory() {
+function loadHistory(skipInactivityCheck = false) {
+  if (!skipInactivityCheck && checkInactivityReset()) return;
   $('chatMessages').innerHTML = '';
   JSON.parse(localStorage.getItem('hera_chat_hist') || '[]').forEach(m => addMsg(m.role, m.who, m.text, false, m.image || null));
   updateEmblemDim();
@@ -2417,7 +2521,7 @@ async function sendMsg(customText = null, fromLive = false) {
     addMsg('user', 'زيدون', text);
   }
 
-  const wait = addMsg('hera', 'هيرا', waitLabel, false);
+  const wait = addMsg('hera', HERA_CHAT_LABEL, waitLabel, false);
   if (fromLive) $('liveReplyBox').textContent = 'هيرا ' + waitLabel;
   try {
     const r = await fetch(base + '/chat', {
@@ -2429,7 +2533,7 @@ async function sendMsg(customText = null, fromLive = false) {
     const d = await r.json();
     wait.remove();
     const reply = d.reply || 'لم يصل رد من الخادم.';
-    const msgDiv = addMsg('hera', 'هيرا', reply, true, null);
+    const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
     if (d.image) {
       attachImageToBubble(msgDiv, d.image, {role: 'hera', caption: reply, alreadySaved: !!d.visual_recall_id});
       savePolledHeraImage(d.image);
@@ -2440,7 +2544,7 @@ async function sendMsg(customText = null, fromLive = false) {
   } catch (err) {
     wait.remove();
     const detail = (err && err.message) ? ` (${err.message})` : '';
-    addMsg('hera', 'هيرا', `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
+    addMsg('hera', HERA_CHAT_LABEL, `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
     if (fromLive) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.';
   } finally { $('micOrSendBtn').disabled = false; if (!fromLive) $('msgInput').focus(); }
 }
@@ -2684,6 +2788,21 @@ renderActivity();
 renderCalendar();
 renderKanban();
 renderAudit();
+if ($('newChatBtn')) $('newChatBtn').onclick = () => startFreshChat('✨ بدأت محادثة جديدة');
+if ($('restorePrevChatBtn')) $('restorePrevChatBtn').onclick = () => restorePreviousChat();
+if ($('dismissSessionBannerBtn')) $('dismissSessionBannerBtn').onclick = () => hideSessionBanner();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { touchLastActive(); }
+  else if (document.visibilityState === 'visible') { checkInactivityReset(); }
+});
+window.addEventListener('pagehide', touchLastActive);
+(function initLaunchSplash(){
+  const sp = $('heraSplash');
+  if (!sp) return;
+  const hide = () => { sp.classList.add('hide'); setTimeout(() => { try { sp.remove(); } catch {} }, 460); };
+  sp.onclick = hide;
+  setTimeout(hide, 750);
+})();
 loadHistory();
 Promise.all([initModeArts(), loadLocalWardrobe()]).then(() => {
   setLens(state.lens);

@@ -1,10 +1,11 @@
-const CACHE_NAME = "hera-pwa-v7";
+const CACHE_NAME = "hera-pwa-v8";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/icon-maskable-512.png",
   "./assets/den_bg.jpg",
   "./assets/logo_wm.png"
 ];
