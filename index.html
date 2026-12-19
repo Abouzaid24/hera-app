@@ -243,17 +243,136 @@ body{
   align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;
   background:radial-gradient(circle at 50% 42%,rgba(201,42,62,.22),rgba(7,4,7,.98) 65%);
 }
-.live-orb{
-  width:min(250px,62vw);aspect-ratio:1;border-radius:50%;overflow:hidden;padding:10px;
-  border:1.5px solid rgba(230,162,76,.45);background:radial-gradient(circle,rgba(201,42,62,.28),rgba(12,7,11,.94));
-  box-shadow:0 0 60px rgba(201,42,62,.24);display:grid;place-items:center;
+.live-orb-stage{
+  position:relative;width:min(286px,72vw);aspect-ratio:1;
+  display:grid;place-items:center;margin:6px 0;
 }
-.live-orb img{width:100%;height:100%;object-fit:contain;border-radius:50%}
-.live-wave{display:flex;align-items:center;gap:5px;height:40px}
-.live-wave i{width:4px;height:10px;border-radius:8px;background:linear-gradient(var(--gold),var(--crimson))}
-#view-live.listening .live-wave i{animation:pulsew .6s infinite alternate}
-.live-wave i:nth-child(2n){animation-delay:.18s}.live-wave i:nth-child(3n){animation-delay:.32s}
-@keyframes pulsew{to{height:36px}}
+.live-ring{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(230,162,76,0);opacity:0;
+}
+.live-orb{
+  position:relative;z-index:2;width:100%;height:100%;border-radius:50%;overflow:hidden;padding:0;
+  border:2px solid rgba(230,162,76,.55);
+  background:radial-gradient(circle,rgba(145,22,40,.34),rgba(10,5,9,.96) 74%);
+  box-shadow:0 0 58px rgba(201,42,62,.28),inset 0 0 24px rgba(0,0,0,.55);
+  display:grid;place-items:center;cursor:pointer;
+  transition:border-color .3s ease,box-shadow .3s ease;
+  animation:liveIdleBreath 4.2s ease-in-out infinite;
+}
+.live-orb img{
+  width:100%;height:100%;object-fit:cover;border-radius:50%;
+  transform:scale(1.24);
+  filter:drop-shadow(0 0 18px rgba(209,46,66,.45));
+  transition:filter .25s ease;
+  will-change:transform;
+}
+@keyframes liveIdleBreath{
+  0%,100%{transform:scale(1);box-shadow:0 0 54px rgba(201,42,62,.26)}
+  50%{transform:scale(1.018);box-shadow:0 0 68px rgba(230,162,76,.32)}
+}
+
+/* === 1) الاستماع لصوتك: نبض وامتصاص باتجاه الداخل === */
+#view-live.listening .live-orb{
+  border-color:rgba(246,193,108,.92);
+  box-shadow:0 0 38px rgba(230,162,76,.32),inset 0 0 44px rgba(230,162,76,.46);
+  animation:liveListenInward 1.15s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+#view-live.listening .live-orb img{
+  animation:liveImgPullIn 1.15s ease-in-out infinite;
+  filter:drop-shadow(0 0 14px rgba(246,193,108,.65));
+}
+#view-live.listening .live-ring{
+  border-color:rgba(246,193,108,.62);
+  animation:ringImplode 1.5s cubic-bezier(.25,.6,.35,1) infinite;
+}
+#view-live.listening .live-ring.r2{animation-delay:.5s}
+#view-live.listening .live-ring.r3{animation-delay:1.0s}
+@keyframes liveListenInward{
+  0%,100%{transform:scale(1)}
+  48%{transform:scale(.91)}
+  72%{transform:scale(.955)}
+  86%{transform:scale(.925)}
+}
+@keyframes liveImgPullIn{
+  0%,100%{transform:scale(1.24)}
+  48%{transform:scale(1.14)}
+  72%{transform:scale(1.20)}
+}
+@keyframes ringImplode{
+  0%{transform:scale(1.36);opacity:0;border-width:1.5px}
+  25%{opacity:.65}
+  85%{opacity:.38}
+  100%{transform:scale(.86);opacity:0;border-width:3px}
+}
+
+/* === 2) التفكير وتجهيز الرد: هالة دوّارة متوازنة === */
+#view-live.thinking .live-orb{
+  border-color:rgba(230,162,76,.72);
+  box-shadow:0 0 55px rgba(230,162,76,.35),inset 0 0 26px rgba(201,42,62,.35);
+  animation:liveThinkPulse 1.6s ease-in-out infinite;
+}
+#view-live.thinking .live-ring.r1{
+  border-style:dashed;border-width:2px;border-color:rgba(230,162,76,.6);
+  opacity:.85;transform:scale(1.08);
+  animation:liveThinkSpin 3.4s linear infinite;
+}
+@keyframes liveThinkPulse{
+  0%,100%{transform:scale(.98)}
+  50%{transform:scale(1.025)}
+}
+@keyframes liveThinkSpin{
+  from{transform:scale(1.08) rotate(0deg)}
+  to{transform:scale(1.08) rotate(360deg)}
+}
+
+/* === 3) تحدّث هيرا: نبض واهتزاز وموجات طاقة نحو الخارج === */
+#view-live.speaking .live-orb{
+  border-color:#ff4564;
+  box-shadow:0 0 78px rgba(225,29,72,.68),0 0 34px rgba(246,193,108,.5);
+  animation:liveSpeakOutward .46s cubic-bezier(.22,.9,.34,1) infinite;
+}
+#view-live.speaking .live-orb img{
+  animation:liveImgVibeOut .24s linear infinite;
+  filter:drop-shadow(0 0 26px rgba(255,69,100,.85)) brightness(1.08);
+}
+#view-live.speaking .live-ring{
+  border-color:rgba(255,70,104,.78);
+  box-shadow:0 0 18px rgba(225,29,72,.45);
+  animation:ringExplode 1.15s cubic-bezier(.15,.75,.35,1) infinite;
+}
+#view-live.speaking .live-ring.r2{border-color:rgba(246,193,108,.7);animation-delay:.38s}
+#view-live.speaking .live-ring.r3{border-color:rgba(255,70,104,.6);animation-delay:.76s}
+@keyframes liveSpeakOutward{
+  0%{transform:scale(1.01) translate(0,0)}
+  20%{transform:scale(1.075) translate(2px,-1.5px)}
+  40%{transform:scale(1.035) translate(-2px,1.5px)}
+  62%{transform:scale(1.095) translate(1.5px,2px)}
+  82%{transform:scale(1.04) translate(-1.5px,-1.5px)}
+  100%{transform:scale(1.01) translate(0,0)}
+}
+@keyframes liveImgVibeOut{
+  0%{transform:scale(1.25) translate(0,0) rotate(0deg)}
+  25%{transform:scale(1.30) translate(-1.8px,1.2px) rotate(-.6deg)}
+  50%{transform:scale(1.27) translate(1.8px,-1.2px) rotate(.6deg)}
+  75%{transform:scale(1.32) translate(1.2px,1.5px) rotate(-.4deg)}
+  100%{transform:scale(1.25) translate(0,0) rotate(0deg)}
+}
+@keyframes ringExplode{
+  0%{transform:scale(.98);opacity:.85;border-width:3px}
+  60%{opacity:.42}
+  100%{transform:scale(1.44);opacity:0;border-width:1px}
+}
+
+.live-wave{display:flex;align-items:center;gap:5px;height:42px}
+.live-wave i{width:4px;height:10px;border-radius:8px;background:linear-gradient(var(--gold),var(--crimson));transition:height .2s ease}
+#view-live.listening .live-wave i{background:linear-gradient(#f8d38a,#c97a2e);animation:pulsewIn .75s ease-in-out infinite alternate}
+#view-live.thinking .live-wave i{animation:pulsewThink 1.1s ease-in-out infinite alternate}
+#view-live.speaking .live-wave i{background:linear-gradient(#ff4d6d,var(--gold));animation:pulsewOut .34s ease-in-out infinite alternate}
+.live-wave i:nth-child(2n){animation-delay:.12s}.live-wave i:nth-child(3n){animation-delay:.24s}.live-wave i:nth-child(5n){animation-delay:.08s}
+@keyframes pulsewIn{from{height:24px}to{height:8px}}
+@keyframes pulsewThink{from{height:10px}to{height:22px}}
+@keyframes pulsewOut{from{height:12px}to{height:40px}}
 .live-reply{max-width:460px;font-size:13.5px;line-height:1.7;color:var(--text);min-height:42px;padding:8px 14px;border-radius:14px;background:rgba(18,10,14,.72);border:1px solid var(--border)}
 
 /* ===== 3. GLASS MODALS ===== */
@@ -716,7 +835,14 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
 <!-- ==================== 2. HERA LIVE VIEW ==================== -->
 <section id="view-live" class="view">
-  <div class="live-orb"><img src="./assets/logo.png?v=7" alt="HERA Live"></div>
+  <div class="live-orb-stage" id="liveOrbStage">
+    <span class="live-ring r1"></span>
+    <span class="live-ring r2"></span>
+    <span class="live-ring r3"></span>
+    <div class="live-orb" id="liveOrb" title="اضغط للتحدث مع هيرا">
+      <img src="./assets/logo.png?v=10" alt="HERA Live">
+    </div>
+  </div>
   <h2 style="color:var(--gold);letter-spacing:1.5px">Hera Live</h2>
   <p id="liveStateText" style="font-size:12px;color:var(--muted)">مساحة هادئة للتفاعل الصوتي المباشر مع هيرا</p>
   <div class="live-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -1555,9 +1681,37 @@ function renderSoundUI() {
 }
 const heraAudio = new Audio();
 let heraAudioUrl = null;
+function setLiveVisualState(modeName) {
+  const v = $('view-live');
+  if (!v) return;
+  v.classList.remove('listening', 'thinking', 'speaking');
+  if (modeName) v.classList.add(modeName);
+  const st = $('liveStateText');
+  if (!st) return;
+  if (modeName === 'listening') st.textContent = 'الحالة: تستمع لصوتك الآن...';
+  else if (modeName === 'thinking') st.textContent = 'الحالة: تفكّر وتجهّز ردّها...';
+  else if (modeName === 'speaking') st.textContent = 'الحالة: هيرا تتحدّث الآن...';
+  else st.textContent = 'مساحة هادئة للتفاعل الصوتي المباشر مع هيرا';
+}
+heraAudio.addEventListener('playing', () => {
+  setLiveVisualState('speaking');
+  if ($('liveBtn')) $('liveBtn').classList.add('live-on');
+});
+['ended', 'pause', 'error'].forEach(ev => {
+  heraAudio.addEventListener(ev, () => {
+    if (!listening) {
+      setLiveVisualState(null);
+      if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+    }
+  });
+});
 function stopHeraAudio() {
   try { heraAudio.pause(); heraAudio.currentTime = 0; } catch {}
   if (heraAudioUrl) { URL.revokeObjectURL(heraAudioUrl); heraAudioUrl = null; }
+  if (!listening) {
+    setLiveVisualState(null);
+    if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+  }
 }
 function toggleSound() {
   state.soundEnabled = !state.soundEnabled;
@@ -2523,7 +2677,7 @@ async function sendMsg(customText = null, fromLive = false) {
   }
 
   const wait = addMsg('hera', HERA_CHAT_LABEL, waitLabel, false);
-  if (fromLive) $('liveReplyBox').textContent = 'هيرا ' + waitLabel;
+  if (fromLive) { $('liveReplyBox').textContent = 'هيرا ' + waitLabel; setLiveVisualState('thinking'); }
   try {
     const r = await fetch(base + '/chat', {
       method: 'POST',
@@ -2541,12 +2695,12 @@ async function sendMsg(customText = null, fromLive = false) {
     }
     if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive) $('liveReplyBox').textContent = reply;
-    speakReply(reply);
+    speakReply(reply, fromLive);
   } catch (err) {
     wait.remove();
     const detail = (err && err.message) ? ` (${err.message})` : '';
     addMsg('hera', HERA_CHAT_LABEL, `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
-    if (fromLive) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.';
+    if (fromLive) { $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.'; setLiveVisualState(null); }
   } finally { $('micOrSendBtn').disabled = false; if (!fromLive) $('msgInput').focus(); }
 }
 
@@ -2556,13 +2710,20 @@ function startVoice(inLive = false) {
   if (!SR) { toast('الإملاء الصوتي غير مدعوم في هذا المتصفح.'); return; }
   if (listening && recognition) { recognition.stop(); return; }
   recognition = new SR(); recognition.lang = 'ar-SA';
+  stopHeraAudio();
   recognition.onstart = () => {
-    listening = true; $('liveBtn').classList.add('live-on'); $('view-live').classList.add('listening');
-    $('liveStartBtn').textContent = '⏹ إيقاف الاستماع'; $('liveStateText').textContent = 'الحالة: تستمع الآن...';
+    listening = true; $('liveBtn').classList.add('live-on');
+    setLiveVisualState('listening');
+    $('liveStartBtn').textContent = '⏹ إيقاف الاستماع';
   };
   recognition.onend = () => {
-    listening = false; $('liveBtn').classList.remove('live-on'); $('view-live').classList.remove('listening');
-    $('liveStartBtn').textContent = '🎙 بدء الاستماع'; $('liveStateText').textContent = 'الحالة: في وضع الانتظار';
+    listening = false;
+    $('liveStartBtn').textContent = '🎙 بدء الاستماع';
+    const v = $('view-live');
+    if (v && !v.classList.contains('thinking') && !v.classList.contains('speaking')) {
+      $('liveBtn').classList.remove('live-on');
+      setLiveVisualState(null);
+    }
   };
   recognition.onresult = e => {
     const txt = e.results[0][0].transcript;
@@ -2665,6 +2826,7 @@ $('liveBtn').onclick = () => switchView('live');
 $('dashLiveBtn').onclick = () => switchView('live');
 $('liveBackBtn').onclick = () => switchView('chat');
 $('liveStartBtn').onclick = () => startVoice(true);
+if ($('liveOrb')) $('liveOrb').onclick = () => startVoice(true);
 
 /* Apple & + open the compact icon dock */
 $('appleHubBtn').onclick = () => toggleAppleDock();
