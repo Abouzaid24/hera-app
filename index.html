@@ -2699,10 +2699,27 @@ async function sendMsg(customText = null, fromLive = false) {
 }
 
 let recognition = null, listening = false;
-function startVoice(inLive = false) {
+let voiceRec = null, voiceStream = null, voiceChunks = [], voiceCancel = false;
+let voiceVadCtx = null, voiceVadRaf = null, voiceMaxTimer = null;
+
+function _cleanupVoiceRec() {
+  if (voiceVadRaf) { cancelAnimationFrame(voiceVadRaf); voiceVadRaf = null; }
+  if (voiceMaxTimer) { clearTimeout(voiceMaxTimer); voiceMaxTimer = null; }
+  if (voiceVadCtx) { try { voiceVadCtx.close(); } catch {} voiceVadCtx = null; }
+  if (voiceStream) { try { voiceStream.getTracks().forEach(t => t.stop()); } catch {} voiceStream = null; }
+  voiceRec = null;
+}
+
+function _pickVoiceMime() {
+  const cands = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  for (const c of cands) { if (MediaRecorder.isTypeSupported(c)) return c; }
+  return '';
+}
+
+function _startBrowserSpeechFallback(inLive = false) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { toast('الإملاء الصوتي غير مدعوم في هذا المتصفح.'); return; }
-  if (listening && recognition) { recognition.stop(); return; }
+  if (!SR) { toast('التسجيل الصوتي غير مدعوم في هذا المتصفح.'); return; }
   recognition = new SR(); recognition.lang = 'ar-SA';
   stopHeraAudio();
   recognition.onstart = () => {
@@ -2725,6 +2742,160 @@ function startVoice(inLive = false) {
     else { $('msgInput').value = txt; updateInputIcon(); sendMsg(); }
   };
   try { recognition.start(); } catch {}
+}
+
+function stopVoice(cancel = false) {
+  voiceCancel = !!cancel;
+  if (voiceRec && voiceRec.state === 'recording') {
+    try { voiceRec.stop(); } catch {}
+    return;
+  }
+  if (recognition) {
+    try { cancel ? recognition.abort() : recognition.stop(); } catch {}
+  }
+  listening = false;
+  _cleanupVoiceRec();
+  if ($('liveStartBtn')) $('liveStartBtn').textContent = '🎙 بدء الاستماع';
+  if (cancel) {
+    setLiveVisualState(null);
+    if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+  }
+}
+
+async function startVoice(inLive = false) {
+  if (listening) { stopVoice(false); return; }
+  const base = activeUrl();
+  const canWhisper = !!(base && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  if (!canWhisper) {
+    _startBrowserSpeechFallback(inLive);
+    return;
+  }
+  stopHeraAudio();
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = _pickVoiceMime();
+    voiceChunks = [];
+    voiceCancel = false;
+    voiceRec = mime ? new MediaRecorder(voiceStream, { mimeType: mime }) : new MediaRecorder(voiceStream);
+    voiceRec.ondataavailable = e => { if (e.data && e.data.size > 0) voiceChunks.push(e.data); };
+
+    voiceRec.onstop = async () => {
+      const recMime = (voiceRec && voiceRec.mimeType) ? voiceRec.mimeType.split(';')[0] : (mime || 'audio/webm').split(';')[0];
+      const cancelled = voiceCancel;
+      const parts = voiceChunks.slice();
+      voiceChunks = [];
+      listening = false;
+      _cleanupVoiceRec();
+      if ($('liveStartBtn')) $('liveStartBtn').textContent = '🎙 بدء الاستماع';
+
+      if (cancelled || !parts.length) {
+        setLiveVisualState(null);
+        if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+        return;
+      }
+
+      const blob = new Blob(parts, { type: recMime });
+      if (blob.size < 400) {
+        setLiveVisualState(null);
+        if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+        return;
+      }
+
+      setLiveVisualState('thinking');
+      try {
+        const ext = recMime.includes('mp4') ? 'm4a' : (recMime.includes('ogg') ? 'ogg' : 'webm');
+        const fd = new FormData();
+        fd.append('audio', blob, 'voice.' + ext);
+        const hdrs = {};
+        if (state.token) hdrs['X-Hera-Token'] = state.token;
+        const r = await fetch(base + '/api/stt', { method: 'POST', headers: hdrs, body: fd });
+        if (r.status === 404 || r.status === 405) {
+          setLiveVisualState(null);
+          if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+          _startBrowserSpeechFallback(inLive);
+          return;
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        const txt = (d && d.text ? String(d.text) : '').trim();
+        if (!txt) {
+          setLiveVisualState(null);
+          if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+          toast('لم ألتقط كلاماً واضحاً، حاول مجدداً.');
+          return;
+        }
+        if (inLive) sendMsg(txt, true);
+        else { $('msgInput').value = txt; updateInputIcon(); sendMsg(); }
+      } catch (err) {
+        setLiveVisualState(null);
+        if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+        toast('تعذّر تفريغ الصوت — جرّب مجدداً.');
+      }
+    };
+
+    voiceRec.start();
+    listening = true;
+    $('liveBtn').classList.add('live-on');
+    setLiveVisualState('listening');
+    if ($('liveStartBtn')) $('liveStartBtn').textContent = '⏹ إيقاف الاستماع';
+
+    // كشف صمت ذاتي المعايرة (يتوقف تلقائياً بعد 1.7 ثانية من الصمت عقب الكلام، أو بالنقر على الشعار)
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && voiceStream) {
+        voiceVadCtx = new AC();
+        const src = voiceVadCtx.createMediaStreamSource(voiceStream);
+        const analyser = voiceVadCtx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        const buf = new Uint8Array(analyser.fftSize);
+        const startedAt = Date.now();
+        let floorSum = 0, floorCnt = 0, noiseFloor = 0.015;
+        let speechMs = 0, heardSpeech = false, lastLoudAt = startedAt, lastFrameAt = startedAt;
+
+        const watch = () => {
+          if (!listening || !voiceRec || voiceRec.state !== 'recording') return;
+          analyser.getByteTimeDomainData(buf);
+          let sq = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            sq += v * v;
+          }
+          const rms = Math.sqrt(sq / buf.length);
+          const now = Date.now();
+          const dt = Math.min(120, now - lastFrameAt);
+          lastFrameAt = now;
+
+          if (now - startedAt < 350) {
+            floorSum += rms; floorCnt += 1;
+            noiseFloor = Math.min(0.06, Math.max(0.008, floorSum / floorCnt));
+          } else {
+            const thresh = Math.max(0.022, noiseFloor * 2.4);
+            if (rms > thresh) {
+              speechMs += dt;
+              lastLoudAt = now;
+              if (speechMs >= 220) heardSpeech = true;
+            } else if (heardSpeech && (now - lastLoudAt) >= 1700) {
+              stopVoice(false);
+              return;
+            } else if (!heardSpeech && (now - startedAt) >= 11000) {
+              stopVoice(true);
+              return;
+            }
+          }
+          voiceVadRaf = requestAnimationFrame(watch);
+        };
+        voiceVadRaf = requestAnimationFrame(watch);
+      }
+    } catch {}
+
+    voiceMaxTimer = setTimeout(() => {
+      if (listening && voiceRec && voiceRec.state === 'recording') stopVoice(false);
+    }, 45000);
+  } catch (err) {
+    _cleanupVoiceRec();
+    _startBrowserSpeechFallback(inLive);
+  }
 }
 
 /* ===== Health, Tasks, Calendar, Kanban, Mood & Audit ===== */
@@ -2820,10 +2991,8 @@ $('liveBtn').onclick = () => switchView('live');
 $('dashLiveBtn').onclick = () => switchView('live');
 function toggleLiveOrb() {
   const v = $('view-live');
-  if (listening && recognition) {
-    try { recognition.stop(); } catch {}
-    setLiveVisualState(null);
-    if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+  if (listening) {
+    stopVoice(false);
     return;
   }
   const isPlaying = !heraAudio.paused && !heraAudio.ended && heraAudio.currentTime > 0;
@@ -2836,7 +3005,7 @@ function toggleLiveOrb() {
   startVoice(true);
 }
 if ($('liveBackBtn')) $('liveBackBtn').onclick = () => {
-  if (listening && recognition) { try { recognition.stop(); } catch {} }
+  if (listening) stopVoice(true);
   stopHeraAudio();
   setLiveVisualState(null);
   switchView('chat');
