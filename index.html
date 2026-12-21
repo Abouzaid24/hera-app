@@ -667,6 +667,150 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 .verdict-box h4{font-size:12px;color:var(--gold);margin-bottom:5px}
 
 </style>
+
+<!-- HERA_VL_STYLE_START -->
+<style id="heraVideoLiveStyles">
+  /* === Live Animated Video Call === */
+  .live-mode-btn{
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);right:18px;z-index:12;
+    padding:8px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;
+    background:rgba(24,10,15,.82);border:1.5px solid rgba(230,162,76,.45);color:#fde68a;
+    backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.5);
+  }
+  .live-video-layer{
+    display:none;position:absolute;inset:0;z-index:1;background:#070407;
+    align-items:center;justify-content:center;overflow:hidden;
+  }
+  #view-live.video-mode .live-video-layer{display:flex;}
+  #view-live.video-mode .live-orb-stage{display:none;}
+  .live-video-frame{
+    position:relative;width:100%;height:100%;max-width:520px;overflow:hidden;
+    background:#090509;cursor:pointer;
+  }
+  .live-video-frame video{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;
+    opacity:0;transition:opacity .28s ease;pointer-events:none;background:#070407;
+  }
+  .live-video-frame video.vid-active{opacity:1;}
+  .live-video-vignette{
+    position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:linear-gradient(to bottom,rgba(7,4,7,.55) 0%,transparent 22%,transparent 65%,rgba(7,4,7,.88) 100%);
+  }
+  .live-video-hud{
+    display:none;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+    z-index:11;flex-direction:column;align-items:center;gap:12px;padding:0 18px;pointer-events:none;
+  }
+  #view-live.video-mode .live-video-hud{display:flex;}
+  .live-video-pill{
+    padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fde68a;
+    background:rgba(16,8,12,.78);border:1px solid rgba(230,162,76,.38);backdrop-filter:blur(8px);
+  }
+  .live-video-mic{
+    pointer-events:auto;width:66px;height:66px;border-radius:50%;border:2px solid rgba(230,162,76,.55);
+    background:linear-gradient(135deg,#8f1526,#d12e42);color:#fff;font-size:24px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:0 0 26px rgba(209,46,66,.55);transition:transform .16s ease,box-shadow .2s ease;
+  }
+  .live-video-mic:active{transform:scale(.93);}
+  #view-live.listening .live-video-mic{
+    box-shadow:0 0 0 8px rgba(209,46,66,.26),0 0 32px rgba(255,69,100,.85);
+    border-color:#ff7b93;
+  }
+  #view-live.thinking .live-video-mic{
+    background:linear-gradient(135deg,#4c1d3d,#9d174d);
+    box-shadow:0 0 26px rgba(230,162,76,.5);
+  }
+  #view-live.speaking .live-video-mic{
+    box-shadow:0 0 0 10px rgba(230,162,76,.22),0 0 30px rgba(209,46,66,.8);
+  }
+
+  /* === Video Studio View === */
+  #view-video{
+    position:fixed;inset:0;width:100%;height:100dvh;min-height:100dvh;z-index:19;
+    background:radial-gradient(circle at top,#220a10 0%,#080509 58%);
+    color:#f4f4f5;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 28px);
+  }
+  .vs-wrap{max-width:760px;margin:0 auto;}
+  .vs-top{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .vs-title{margin:0;font-size:1.15rem;font-weight:800;color:#fde68a;}
+  .vs-nav{display:flex;gap:6px;flex-wrap:wrap;}
+  .vs-btn{
+    background:rgba(24,14,19,.9);color:#f5d5dc;border:1px solid rgba(230,162,76,.32);
+    border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer;
+    text-decoration:none;display:inline-flex;align-items:center;gap:5px;
+  }
+  .vs-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .vs-btn.primary{
+    background:linear-gradient(135deg,#8f1526,#d12e42);color:#fde68a;
+    border-color:rgba(230,162,76,.52);
+  }
+  .vs-btn.drive{
+    background:rgba(20,54,40,.85);color:#bbf7d0;border-color:rgba(52,211,153,.45);
+  }
+  .vs-btn.danger{
+    background:rgba(68,14,22,.75);color:#fecaca;border-color:rgba(248,113,113,.38);
+  }
+  .vs-card{
+    background:rgba(16,10,14,.92);border:1px solid rgba(230,162,76,.22);
+    border-radius:16px;padding:15px;margin-bottom:14px;
+    box-shadow:0 10px 28px rgba(0,0,0,.45);
+  }
+  .vs-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+  .vs-tab{
+    padding:9px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(25,16,22,.8);color:#b4a5ae;font-weight:700;font-size:12.5px;cursor:pointer;
+  }
+  .vs-tab.active{
+    background:linear-gradient(135deg,#7f1d1d,#c92a3e);color:#fde68a;
+    border-color:rgba(230,162,76,.5);
+  }
+  .vs-label{display:block;font-size:12.5px;font-weight:700;color:#fde68a;margin:10px 0 5px;}
+  .vs-input,.vs-select,.vs-textarea{
+    width:100%;background:#090509;color:#f4f4f5;border:1px solid rgba(230,162,76,.22);
+    border-radius:10px;padding:9px 11px;font-size:13.5px;font-family:inherit;
+  }
+  .vs-textarea{min-height:82px;resize:vertical;}
+  .vs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}
+  .vs-checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:11px;font-size:12.5px;}
+  .vs-checks label{display:flex;align-items:center;gap:6px;cursor:pointer;}
+  .vs-submit{width:100%;margin-top:14px;padding:11px;font-size:14.5px;justify-content:center;}
+  .vs-hint{font-size:11.5px;color:#b4a5ae;margin-top:6px;line-height:1.5;}
+  .vs-status{
+    display:none;margin-top:11px;padding:9px 11px;border-radius:10px;
+    background:rgba(28,15,21,.95);border:1px solid rgba(230,162,76,.28);font-size:12.5px;
+  }
+  .vs-ttl-banner{
+    font-size:12px;color:#fde68a;background:rgba(127,29,29,.22);
+    border:1px solid rgba(230,162,76,.28);border-radius:10px;padding:8px 11px;margin-bottom:12px;
+  }
+  .vs-list{display:flex;flex-direction:column;gap:12px;}
+  .vs-item{
+    background:rgba(10,6,10,.9);border:1px solid rgba(230,162,76,.18);
+    border-radius:13px;padding:12px;
+  }
+  .vs-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;}
+  .vs-item-prompt{font-size:13px;font-weight:700;color:#f8fafc;line-height:1.45;}
+  .vs-badge{
+    font-size:11px;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap;
+    background:rgba(230,162,76,.14);color:#fde68a;border:1px solid rgba(230,162,76,.3);
+  }
+  .vs-badge.done{background:rgba(16,185,129,.16);color:#6ee7b7;border-color:rgba(52,211,153,.35);}
+  .vs-badge.err{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(248,113,113,.38);}
+  .vs-item-meta{font-size:11.5px;color:#a1a1aa;margin-top:5px;}
+  .vs-player-slot{margin-top:10px;}
+  .vs-player-slot video{
+    width:100%;max-height:460px;border-radius:10px;background:#000;
+    border:1px solid rgba(230,162,76,.25);
+  }
+  .vs-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
+  .vs-hidden{display:none!important;}
+</style>
+<!-- HERA_VL_STYLE_END -->
+
 </head>
 <body data-lens="balanced">
 <div id="heraSplash" class="hera-splash" aria-hidden="true">
@@ -687,6 +831,9 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
           <span class="bars"><i></i><i></i><i></i><i></i></span>
           <span>Hera Live</span>
         </button>
+        <!-- HERA_VL_TOPBTN_START -->
+        <button id="openVideoStudioBtn" class="icon-btn" title="استوديو الفيديو" aria-label="استوديو الفيديو">🎬</button>
+        <!-- HERA_VL_TOPBTN_END -->
         <button id="openDashBtn" class="icon-btn" title="Dashboard">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/>
@@ -836,6 +983,22 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 <!-- ==================== 2. HERA LIVE VIEW ==================== -->
 <section id="view-live" class="view">
   <button id="liveBackBtn" class="live-close-btn" title="العودة للمحادثة" aria-label="العودة للمحادثة">✕</button>
+  <!-- HERA_VL_LIVEHUD_START -->
+  <button id="liveModeToggleBtn" class="live-mode-btn" title="التبديل بين الفيديو المتحرك والكرة الصوتية">🎥 فيديو</button>
+  <div class="live-video-layer" id="liveVideoLayer">
+    <div class="live-video-frame" id="liveVideoFrame" title="اضغط للتحدث أو الإيقاف">
+      <video id="lv-idle" muted loop playsinline preload="auto"></video>
+      <video id="lv-listening" muted loop playsinline preload="auto"></video>
+      <video id="lv-thinking" muted loop playsinline preload="auto"></video>
+      <video id="lv-speaking" muted loop playsinline preload="auto"></video>
+      <div class="live-video-vignette"></div>
+    </div>
+  </div>
+  <div class="live-video-hud" id="liveVideoHud">
+    <div class="live-video-pill" id="liveVideoPill">اضغط للتحدث مع هيرا</div>
+    <button type="button" class="live-video-mic" id="liveVideoMicBtn" aria-label="تشغيل أو إيقاف الميكروفون">🎙️</button>
+  </div>
+  <!-- HERA_VL_LIVEHUD_END -->
   <div class="live-orb-stage" id="liveOrbStage">
     <span class="live-ring r1"></span>
     <span class="live-ring r2"></span>
@@ -845,6 +1008,84 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
     </div>
   </div>
 </section>
+
+<!-- HERA_VL_VIEW_START -->
+<section id="view-video" class="view">
+  <div class="vs-wrap">
+    <div class="vs-top">
+      <h2 class="vs-title">🎬 استوديو الفيديو — هيرا</h2>
+      <div class="vs-nav">
+        <button type="button" class="vs-btn" id="vsRefreshBtn">🔄 تحديث</button>
+        <button type="button" class="vs-btn" id="vsToDashBtn">🏠 اللوحة</button>
+        <button type="button" class="vs-btn" id="vsToChatBtn">💬 المحادثة</button>
+      </div>
+    </div>
+
+    <div class="vs-card">
+      <div class="vs-tabs">
+        <button type="button" class="vs-tab active" id="vsTabI2V">🖼️ تحريك صورة (Wan 2.2)</button>
+        <button type="button" class="vs-tab" id="vsTabT2V">✨ نص إلى فيديو (LTX)</button>
+      </div>
+
+      <form id="vsForm">
+        <input type="hidden" id="vsMode" value="i2v">
+
+        <div id="vsI2VBox">
+          <div class="vs-grid">
+            <div>
+              <label class="vs-label" for="vsRefSelect">صورة جاهزة من العرين</label>
+              <select class="vs-select" id="vsRefSelect">
+                <option value="hera_ref.jpg">hera_ref.jpg</option>
+              </select>
+            </div>
+            <div>
+              <label class="vs-label" for="vsFileInput">أو اختر صورة من جهازك</label>
+              <input class="vs-input" type="file" id="vsFileInput" accept="image/png,image/jpeg,image/webp">
+            </div>
+          </div>
+          <div class="vs-hint">عند اختيار صورة من جهازك يُفعّل الوضع الحر تلقائيًا لينفّذ النموذج وصفك دون قفل أنمي أو تكرار.</div>
+        </div>
+
+        <label class="vs-label" for="vsPrompt">وصف الحركة أو المشهد (عربي أو إنجليزي)</label>
+        <textarea class="vs-textarea" id="vsPrompt" placeholder="مثال: تلتفت ببطء بابتسامة واثقة مع تطاير خصلات الشعر وضوء شموع دافئ"></textarea>
+
+        <div class="vs-grid">
+          <div id="vsEngineWrap">
+            <label class="vs-label" for="vsEngine">المحرك</label>
+            <select class="vs-select" id="vsEngine">
+              <option value="auto">تلقائي (Wan 2.2 ثم الاحتياط)</option>
+              <option value="wan">Wan 2.2 (الأثبت للأنمي)</option>
+              <option value="ltx23">LTX-2-3</option>
+              <option value="distilled">LTX Distilled (سريع)</option>
+            </select>
+          </div>
+          <div>
+            <label class="vs-label" for="vsDuration">المدة (1.5 إلى 10 ثوانٍ)</label>
+            <input class="vs-input" type="number" id="vsDuration" value="3.0" min="1.5" max="10.0" step="0.5">
+          </div>
+        </div>
+
+        <div class="vs-checks">
+          <label id="vsLoopWrap"><input type="checkbox" id="vsLoop" checked> حلقة متكررة (Loop)</label>
+          <label><input type="checkbox" id="vsLockAnime" checked> قفل أسلوب الأنمي (لهيرا)</label>
+          <label><input type="checkbox" id="vsSendEmail"> نسخة للبريد تلقائيًا</label>
+        </div>
+
+        <button type="submit" class="vs-btn primary vs-submit" id="vsGenBtn">🎬 ابدأ التوليد</button>
+      </form>
+
+      <div class="vs-status" id="vsStatus"></div>
+    </div>
+
+    <div class="vs-card">
+      <div class="vs-ttl-banner" id="vsTtlBanner">⏳ تُحفظ الفيديوهات مؤقتًا لمدة 8 ساعات على الخادم ثم تُحذف تلقائيًا ما لم تضغط «حفظ في درايف» أو «تنزيل».</div>
+      <div class="vs-list" id="vsJobsList">
+        <div class="vs-hint">اضغط تحديث أو ولّد أول فيديو لظهور القائمة هنا.</div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- HERA_VL_VIEW_END -->
 
 <!-- ==================== 3. DASHBOARD VIEW ==================== -->
 <section id="view-dashboard" class="view">
@@ -873,6 +1114,9 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <button class="side-item" data-side="guardian">🛡️ Guardian</button>
         <button class="side-item" data-side="wardrobe">👘 الخزانة</button>
         <button class="side-item" data-side="visuals">🖼️ البصرية</button>
+        <!-- HERA_VL_SIDEBTN_START -->
+        <button class="side-item" data-side="video">🎬 استوديو الفيديو</button>
+        <!-- HERA_VL_SIDEBTN_END -->
         <button class="side-item" data-side="panel">📊 /panel</button>
         <button class="side-item" data-side="settings">⚙️ الإعدادات</button>
       </nav>
@@ -3632,6 +3876,687 @@ checkHealth();
 })();
 
 </script>
+
+<!-- HERA_VL_SCRIPT_START -->
+<script id="heraVideoLiveScript">
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const apiBase = () => (typeof activeUrl === "function" ? activeUrl() : "");
+  const getHdrs = (extra = {}) => (typeof authHeaders === "function" ? authHeaders(extra) : extra);
+  const notify = (msg) => { if (typeof toast === "function") toast(msg); };
+
+  /* ================= 1. ANIMATED LIVE VIDEO CALL ================= */
+  const LIVE_STATES = ["idle", "listening", "thinking", "speaking"];
+  const LIVE_CACHE = "hera-live-videos-v1";
+  const liveBlobUrls = {};
+  let liveAvailStates = [];
+  let liveLoadedBase = "";
+  let liveLoading = false;
+  let liveVideoPref = localStorage.getItem("hera_live_video_mode") || "video";
+
+  function currentLiveState() {
+    const v = byId("view-live");
+    if (!v) return "idle";
+    if (v.classList.contains("speaking")) return "speaking";
+    if (v.classList.contains("thinking")) return "thinking";
+    if (v.classList.contains("listening")) return "listening";
+    return "idle";
+  }
+
+  function updateLiveHudText(st) {
+    const pill = byId("liveVideoPill");
+    const mic = byId("liveVideoMicBtn");
+    if (pill) {
+      if (st === "listening") pill.textContent = "🎙️ هيرا تستمع لصوتك الآن...";
+      else if (st === "thinking") pill.textContent = "✨ هيرا تفكّر وتجهّز ردّها...";
+      else if (st === "speaking") pill.textContent = "🔊 هيرا تتحدّث الآن...";
+      else pill.textContent = "اضغط على الشاشة أو الميكروفون للتحدث";
+    }
+    if (mic) {
+      mic.textContent = st === "listening" ? "⏹️" : (st === "speaking" ? "🔊" : "🎙️");
+    }
+  }
+
+  function syncActiveLiveVideo() {
+    const view = byId("view-live");
+    if (!view) return;
+    const isActiveView = view.classList.contains("active");
+    const isVideoMode = view.classList.contains("video-mode");
+    const st = currentLiveState();
+    updateLiveHudText(st);
+
+    if (!isActiveView || !isVideoMode) {
+      LIVE_STATES.forEach((s) => {
+        const el = byId("lv-" + s);
+        if (el) { try { el.pause(); } catch {} }
+      });
+      return;
+    }
+
+    const chosen = liveBlobUrls[st] ? st : (liveBlobUrls.idle ? "idle" : liveAvailStates[0]);
+    LIVE_STATES.forEach((s) => {
+      const el = byId("lv-" + s);
+      if (!el) return;
+      if (s === chosen && liveBlobUrls[s]) {
+        el.classList.add("vid-active");
+        const p = el.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else {
+        el.classList.remove("vid-active");
+        try { el.pause(); } catch {}
+      }
+    });
+  }
+
+  function applyLiveModeUI() {
+    const view = byId("view-live");
+    const btn = byId("liveModeToggleBtn");
+    if (!view || !btn) return;
+    const wantVideo = liveVideoPref === "video" && liveAvailStates.length > 0;
+    view.classList.toggle("video-mode", wantVideo);
+    btn.textContent = wantVideo ? "🔮 وضع الكرة" : "🎥 وضع الفيديو";
+    syncActiveLiveVideo();
+  }
+
+  async function fetchCachedLiveVideo(base, st) {
+    const url = base + "/api/call/video/" + st;
+    let cache = null;
+    try {
+      if ("caches" in window) cache = await caches.open(LIVE_CACHE);
+    } catch {}
+
+    if (cache) {
+      try {
+        const hit = await cache.match(url);
+        if (hit && hit.ok) return await hit.blob();
+      } catch {}
+    }
+
+    const r = await fetch(url, { headers: getHdrs() });
+    if (!r.ok) return null;
+    if (cache) {
+      try { await cache.put(url, r.clone()); } catch {}
+    }
+    return await r.blob();
+  }
+
+  async function ensureLiveVideosLoaded() {
+    const base = apiBase();
+    if (!base || liveLoading) return;
+    if (liveLoadedBase === base && liveAvailStates.length > 0) {
+      applyLiveModeUI();
+      return;
+    }
+    liveLoading = true;
+    try {
+      const r = await fetch(base + "/api/call/videos", { headers: getHdrs() });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const data = await r.json();
+      const states = Array.isArray(data.states) ? data.states : [];
+      liveAvailStates = states;
+      liveLoadedBase = base;
+      if (!states.length) {
+        applyLiveModeUI();
+        return;
+      }
+
+      // تحميل idle أولاً للعرض الفوري ثم باقي الحالات بالتوازي
+      const ordered = states.includes("idle")
+        ? ["idle", ...states.filter((s) => s !== "idle")]
+        : states;
+
+      for (const st of ordered) {
+        const blob = await fetchCachedLiveVideo(base, st);
+        if (!blob) continue;
+        if (liveBlobUrls[st]) { try { URL.revokeObjectURL(liveBlobUrls[st]); } catch {} }
+        const objUrl = URL.createObjectURL(blob);
+        liveBlobUrls[st] = objUrl;
+        const el = byId("lv-" + st);
+        if (el) {
+          el.src = objUrl;
+          el.load();
+        }
+        if (st === "idle") applyLiveModeUI();
+      }
+      applyLiveModeUI();
+    } catch (err) {
+      console.warn("[hera live videos warn]", err);
+      applyLiveModeUI();
+    } finally {
+      liveLoading = false;
+    }
+  }
+
+  function triggerLiveMic() {
+    if (typeof toggleLiveOrb === "function") {
+      toggleLiveOrb();
+    } else if (byId("liveOrb")) {
+      byId("liveOrb").click();
+    }
+  }
+
+  if (byId("liveVideoMicBtn")) {
+    byId("liveVideoMicBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerLiveMic();
+    });
+  }
+  if (byId("liveVideoFrame")) {
+    byId("liveVideoFrame").addEventListener("click", () => triggerLiveMic());
+  }
+  if (byId("liveModeToggleBtn")) {
+    byId("liveModeToggleBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      liveVideoPref = liveVideoPref === "video" ? "orb" : "video";
+      localStorage.setItem("hera_live_video_mode", liveVideoPref);
+      if (liveVideoPref === "video" && !liveAvailStates.length) {
+        ensureLiveVideosLoaded();
+      } else {
+        applyLiveModeUI();
+      }
+      notify(liveVideoPref === "video" ? "🎥 وضع الفيديو المتحرك" : "🔮 وضع الكرة الصوتية");
+    });
+  }
+
+  const liveSection = byId("view-live");
+  if (liveSection) {
+    const mo = new MutationObserver(() => {
+      if (liveSection.classList.contains("active")) {
+        if (liveVideoPref === "video") ensureLiveVideosLoaded();
+        syncActiveLiveVideo();
+      } else {
+        syncActiveLiveVideo();
+      }
+    });
+    mo.observe(liveSection, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  /* ================= 2. VIDEO STUDIO & 8H GALLERY ================= */
+  let vsPollTimer = null;
+  let vsCountdownTimer = null;
+  let vsActiveJobId = localStorage.getItem("hera_active_video_job") || "";
+  let vsStartTs = Number(localStorage.getItem("hera_active_video_ts") || 0);
+  let vsFailCount = 0;
+  let vsJobsCache = [];
+  const vsVideoBlobUrls = {};
+
+  function openVideoStudio() {
+    if (typeof switchView === "function") {
+      switchView("video");
+    } else {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      if (byId("view-video")) byId("view-video").classList.add("active");
+    }
+    loadVideoJobs();
+    if (vsActiveJobId) startPollingJob(vsActiveJobId);
+    if (!vsCountdownTimer) {
+      vsCountdownTimer = setInterval(refreshCountdownsOnly, 30000);
+    }
+  }
+
+  function vsSetStatus(msg, show = true) {
+    const box = byId("vsStatus");
+    if (!box) return;
+    box.style.display = show ? "block" : "none";
+    box.textContent = msg;
+  }
+
+  function vsSetMode(m) {
+    byId("vsMode").value = m;
+    byId("vsTabI2V").classList.toggle("active", m === "i2v");
+    byId("vsTabT2V").classList.toggle("active", m === "t2v");
+    byId("vsI2VBox").classList.toggle("vs-hidden", m !== "i2v");
+    byId("vsEngineWrap").classList.toggle("vs-hidden", m !== "i2v");
+    byId("vsLoopWrap").classList.toggle("vs-hidden", m !== "i2v");
+    if (m === "t2v") {
+      byId("vsLockAnime").checked = false;
+    } else if (!byId("vsFileInput").files.length) {
+      byId("vsLockAnime").checked = true;
+    }
+  }
+
+  function formatRemaining(expTs) {
+    const rem = Math.max(0, Math.floor(Number(expTs || 0) - Date.now() / 1000));
+    if (rem <= 0) return "منتهي";
+    const h = Math.floor(rem / 3600);
+    const m = Math.floor((rem % 3600) / 60);
+    if (h > 0) return `متبقي ${h}س ${m}د`;
+    return `متبقي ${Math.max(1, m)}د`;
+  }
+
+  function refreshCountdownsOnly() {
+    document.querySelectorAll("[data-exp-ts]").forEach((el) => {
+      el.textContent = "⏳ " + formatRemaining(el.dataset.expTs);
+    });
+  }
+
+  function compressImageToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("تعذر قراءة الصورة"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(String(reader.result || ""));
+        img.onload = () => {
+          const maxDim = 1280;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL("image/jpeg", 0.9));
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function fetchJobVideoBlobUrl(jobId) {
+    if (vsVideoBlobUrls[jobId]) return vsVideoBlobUrls[jobId];
+    const r = await fetch(apiBase() + "/api/video_job/" + encodeURIComponent(jobId) + "/file", {
+      headers: getHdrs(),
+    });
+    if (!r.ok) throw new Error("تعذر جلب ملف الفيديو (HTTP " + r.status + ")");
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    vsVideoBlobUrls[jobId] = url;
+    return url;
+  }
+
+  async function playJobInline(jobId, loopFlag) {
+    const slot = byId("vs-slot-" + jobId);
+    if (!slot) return;
+    slot.innerHTML = '<div class="vs-hint">⏳ جاري تحميل الفيديو للمعاينة...</div>';
+    try {
+      const url = await fetchJobVideoBlobUrl(jobId);
+      const vid = document.createElement("video");
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.autoplay = true;
+      vid.loop = !!loopFlag;
+      vid.src = url;
+      slot.innerHTML = "";
+      slot.appendChild(vid);
+    } catch (err) {
+      slot.innerHTML = '<div class="vs-hint">⚠️ ' + err.message + "</div>";
+    }
+  }
+
+  async function downloadJobVideo(jobId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const url = await fetchJobVideoBlobUrl(jobId);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hera_video_${jobId.slice(0, 8)}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      notify("⬇️ بدأ تنزيل الفيديو على جهازك");
+    } catch (err) {
+      notify("⚠️ " + err.message);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function saveJobToDrive(jobId, btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ جاري الرفع لدرايف...";
+    }
+    try {
+      const r = await fetch(apiBase() + "/api/video_job/" + encodeURIComponent(jobId) + "/drive", {
+        method: "POST",
+        headers: getHdrs(),
+      });
+      const data = await r.json();
+      if (!data.ok) throw new Error(data.error || "فشل الرفع إلى Google Drive");
+      notify("☁️ تم حفظ الفيديو في Google Drive بنجاح");
+      if (btn) btn.textContent = "✅ محفوظ في درايف";
+      loadVideoJobs();
+    } catch (err) {
+      notify("⚠️ " + err.message);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "☁️ حفظ في درايف";
+      }
+    }
+  }
+
+  async function emailJobVideo(jobId, btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ جاري الإرسال...";
+    }
+    try {
+      const r = await fetch(apiBase() + "/api/video_job/" + encodeURIComponent(jobId) + "/email", {
+        method: "POST",
+        headers: getHdrs(),
+      });
+      const data = await r.json();
+      if (!data.ok) throw new Error(data.error || "تعذر الإرسال للبريد");
+      notify("📧 تم إرسال الفيديو إلى بريدك");
+      if (btn) btn.textContent = "✅ أُرسل للبريد";
+    } catch (err) {
+      notify("⚠️ " + err.message);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "📧 بريد";
+      }
+    }
+  }
+
+  async function deleteJobVideo(jobId, btn) {
+    if (!confirm("حذف هذا الفيديو المؤقت من الخادم الآن؟")) return;
+    if (btn) btn.disabled = true;
+    try {
+      const r = await fetch(apiBase() + "/api/video_job/" + encodeURIComponent(jobId), {
+        method: "DELETE",
+        headers: getHdrs(),
+      });
+      if (vsVideoBlobUrls[jobId]) {
+        try { URL.revokeObjectURL(vsVideoBlobUrls[jobId]); } catch {}
+        delete vsVideoBlobUrls[jobId];
+      }
+      if (r.ok) notify("🗑️ تم حذف الفيديو المؤقت");
+      loadVideoJobs();
+    } catch (err) {
+      notify("⚠️ تعذر الحذف");
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function renderVideoJobs(jobs, autoOpenId = "") {
+    const list = byId("vsJobsList");
+    if (!list) return;
+    if (!jobs.length) {
+      list.innerHTML = '<div class="vs-hint">لا توجد فيديوهات مؤقتة حاليًا. ولّد مقطعًا جديدًا وسيظهر هنا مع خيارات التنزيل والحفظ في Google Drive.</div>';
+      return;
+    }
+
+    list.innerHTML = "";
+    jobs.forEach((j) => {
+      const card = document.createElement("div");
+      card.className = "vs-item";
+
+      const head = document.createElement("div");
+      head.className = "vs-item-head";
+
+      const pTitle = document.createElement("div");
+      pTitle.className = "vs-item-prompt";
+      pTitle.textContent = j.prompt || "فيديو هيرا";
+
+      const badge = document.createElement("span");
+      if (j.status === "done") {
+        badge.className = "vs-badge done";
+        badge.dataset.expTs = String(j.expires_at || 0);
+        badge.textContent = "⏳ " + formatRemaining(j.expires_at);
+      } else if (j.status === "running") {
+        badge.className = "vs-badge";
+        badge.textContent = "⚙️ قيد التوليد...";
+      } else {
+        badge.className = "vs-badge err";
+        badge.textContent = "⚠️ فشل";
+      }
+
+      head.appendChild(pTitle);
+      head.appendChild(badge);
+      card.appendChild(head);
+
+      const meta = document.createElement("div");
+      meta.className = "vs-item-meta";
+      const mb = j.size_bytes ? ` | ${(j.size_bytes / (1024 * 1024)).toFixed(2)} MB` : "";
+      const driveTxt = j.drive_saved ? " | ☁️ محفوظ في درايف" : "";
+      meta.textContent =
+        `⏱️ ${j.duration || "-"}ث | ⚙️ ${j.engine || j.mode || "-"}${mb}${driveTxt}` +
+        (j.note ? ` | ℹ️ ${j.note}` : "") +
+        (j.status === "error" && j.error ? ` | ${j.error}` : "");
+      card.appendChild(meta);
+
+      if (j.status === "done" && j.has_file) {
+        const slot = document.createElement("div");
+        slot.className = "vs-player-slot";
+        slot.id = "vs-slot-" + j.job_id;
+        card.appendChild(slot);
+
+        const acts = document.createElement("div");
+        acts.className = "vs-actions";
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "vs-btn primary";
+        playBtn.textContent = "▶️ تشغيل";
+        playBtn.onclick = () => playJobInline(j.job_id, j.loop);
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "vs-btn";
+        dlBtn.textContent = "⬇️ تنزيل";
+        dlBtn.onclick = () => downloadJobVideo(j.job_id, dlBtn);
+
+        const drvBtn = document.createElement("button");
+        drvBtn.type = "button";
+        drvBtn.className = "vs-btn drive";
+        drvBtn.textContent = j.drive_saved ? "✅ محفوظ في درايف" : "☁️ حفظ في درايف";
+        if (j.drive_saved) drvBtn.disabled = true;
+        drvBtn.onclick = () => saveJobToDrive(j.job_id, drvBtn);
+
+        const emBtn = document.createElement("button");
+        emBtn.type = "button";
+        emBtn.className = "vs-btn";
+        emBtn.textContent = j.email_sent ? "📧 أُرسل" : "📧 بريد";
+        emBtn.onclick = () => emailJobVideo(j.job_id, emBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "vs-btn danger";
+        delBtn.textContent = "🗑️ حذف";
+        delBtn.onclick = () => deleteJobVideo(j.job_id, delBtn);
+
+        acts.append(playBtn, dlBtn, drvBtn, emBtn, delBtn);
+        card.appendChild(acts);
+      }
+
+      list.appendChild(card);
+    });
+
+    if (autoOpenId) {
+      const target = jobs.find((x) => x.job_id === autoOpenId && x.status === "done" && x.has_file);
+      if (target) playJobInline(target.job_id, target.loop);
+    }
+  }
+
+  async function loadVideoJobs(autoOpenId = "") {
+    const base = apiBase();
+    if (!base) return;
+    try {
+      const r = await fetch(base + "/api/video_jobs", { headers: getHdrs() });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const data = await r.json();
+      if (!data.ok) throw new Error(data.error || "تعذر تحميل القائمة");
+
+      const ttlH = data.ttl_hours || 8;
+      if (byId("vsTtlBanner")) {
+        byId("vsTtlBanner").textContent =
+          `⏳ تُحفظ الفيديوهات مؤقتًا لمدة ${ttlH} ساعات على الخادم ثم تُحذف تلقائيًا ما لم تضغط «حفظ في درايف» أو «تنزيل».`;
+      }
+
+      if (Array.isArray(data.refs) && data.refs.length && byId("vsRefSelect")) {
+        const sel = byId("vsRefSelect");
+        const cur = sel.value;
+        sel.innerHTML = "";
+        data.refs.forEach((fn) => {
+          const opt = document.createElement("option");
+          opt.value = fn;
+          opt.textContent = fn;
+          sel.appendChild(opt);
+        });
+        if (data.refs.includes(cur)) sel.value = cur;
+      }
+
+      vsJobsCache = Array.isArray(data.jobs) ? data.jobs : [];
+      renderVideoJobs(vsJobsCache, autoOpenId);
+    } catch (err) {
+      console.warn("[video jobs load warn]", err);
+    }
+  }
+
+  function stopPollingJob() {
+    if (vsPollTimer) clearInterval(vsPollTimer);
+    vsPollTimer = null;
+    vsActiveJobId = "";
+    localStorage.removeItem("hera_active_video_job");
+    localStorage.removeItem("hera_active_video_ts");
+    if (byId("vsGenBtn")) byId("vsGenBtn").disabled = false;
+  }
+
+  function startPollingJob(jobId) {
+    vsActiveJobId = jobId;
+    vsFailCount = 0;
+    localStorage.setItem("hera_active_video_job", jobId);
+    if (!vsStartTs) {
+      vsStartTs = Date.now();
+      localStorage.setItem("hera_active_video_ts", String(vsStartTs));
+    }
+    if (byId("vsGenBtn")) byId("vsGenBtn").disabled = true;
+    if (vsPollTimer) clearInterval(vsPollTimer);
+
+    const tick = async () => {
+      const elapsed = Math.max(1, Math.floor((Date.now() - vsStartTs) / 1000));
+      try {
+        const r = await fetch(apiBase() + "/api/video_job/" + encodeURIComponent(jobId), {
+          headers: getHdrs(),
+        });
+        if (r.status === 404) {
+          stopPollingJob();
+          vsSetStatus("ℹ️ انتهت صلاحية المهمة السابقة أو أُعيد تشغيل الخادم.");
+          loadVideoJobs();
+          return;
+        }
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const data = await r.json();
+        vsFailCount = 0;
+        const j = data.job || {};
+        if (j.status === "running") {
+          vsSetStatus(`⚙️ جاري توليد الفيديو على Hugging Face... (${elapsed} ثانية)`);
+          return;
+        }
+        stopPollingJob();
+        if (j.status === "done") {
+          vsSetStatus(`✅ اكتمل التوليد خلال ${elapsed} ثانية. احفظه في Google Drive أو نزّله قبل انتهاء المدة المؤقتة.`);
+          notify("🎬 اكتمل توليد الفيديو!");
+          await loadVideoJobs(jobId);
+        } else {
+          vsSetStatus("⚠️ فشل التوليد: " + (j.error || "خطأ غير معروف"));
+          loadVideoJobs();
+        }
+      } catch (err) {
+        vsFailCount += 1;
+        if (vsFailCount <= 8) {
+          vsSetStatus(`🔄 تذبذب في الاتصال، جاري إعادة التحقق تلقائيًا (${vsFailCount}/8)...`);
+        } else {
+          stopPollingJob();
+          vsSetStatus("⚠️ تعذر الاتصال بالخادم بعد عدة محاولات. اضغط «🔄 تحديث» بعد عودة الاتصال.");
+        }
+      }
+    };
+
+    tick();
+    vsPollTimer = setInterval(tick, 3500);
+  }
+
+  // ربط أزرار التنقل والنموذج
+  if (byId("openVideoStudioBtn")) byId("openVideoStudioBtn").onclick = openVideoStudio;
+  if (byId("vsToChatBtn")) byId("vsToChatBtn").onclick = () => switchView("chat");
+  if (byId("vsToDashBtn")) byId("vsToDashBtn").onclick = () => switchView("dashboard");
+  if (byId("vsRefreshBtn")) byId("vsRefreshBtn").onclick = () => { loadVideoJobs(); notify("🔄 تم تحديث القائمة"); };
+  if (byId("vsTabI2V")) byId("vsTabI2V").onclick = () => vsSetMode("i2v");
+  if (byId("vsTabT2V")) byId("vsTabT2V").onclick = () => vsSetMode("t2v");
+
+  document.querySelectorAll('.side-item[data-side="video"]').forEach((b) => {
+    b.addEventListener("click", () => openVideoStudio());
+  });
+
+  if (byId("vsFileInput")) {
+    byId("vsFileInput").addEventListener("change", (e) => {
+      const hasFile = !!(e.target.files && e.target.files.length > 0);
+      byId("vsLockAnime").checked = !hasFile;
+      byId("vsLoop").checked = !hasFile;
+    });
+  }
+  if (byId("vsDuration")) {
+    byId("vsDuration").addEventListener("change", (e) => {
+      if (parseFloat(e.target.value) > 5.0) byId("vsLoop").checked = false;
+    });
+  }
+
+  if (byId("vsForm")) {
+    byId("vsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mode = byId("vsMode").value;
+      const prompt = (byId("vsPrompt").value || "").trim();
+      const duration = parseFloat(byId("vsDuration").value || "3.0");
+      const engine = byId("vsEngine").value || "auto";
+      const loop = !!byId("vsLoop").checked;
+      const lockAnime = !!byId("vsLockAnime").checked;
+      const sendEmail = !!byId("vsSendEmail").checked;
+      const fileInput = byId("vsFileInput");
+
+      if (mode === "t2v" && !prompt) {
+        vsSetStatus("⚠️ اكتب وصف المشهد أولاً.");
+        return;
+      }
+
+      byId("vsGenBtn").disabled = true;
+      vsStartTs = Date.now();
+      localStorage.setItem("hera_active_video_ts", String(vsStartTs));
+      vsSetStatus("⏳ جاري تجهيز الطلب وإرساله إلى الخادم...");
+
+      try {
+        const payload = {
+          mode,
+          prompt,
+          duration,
+          engine,
+          loop: duration > 5.0 ? false : loop,
+          lock_anime_style: lockAnime,
+          send_email: sendEmail,
+        };
+        if (mode === "i2v") {
+          if (fileInput.files && fileInput.files.length > 0) {
+            payload.image_b64 = await compressImageToBase64(fileInput.files[0]);
+          } else {
+            payload.use_hera_ref = true;
+            payload.ref_image = byId("vsRefSelect").value || "hera_ref.jpg";
+          }
+        }
+
+        const r = await fetch(apiBase() + "/api/video_job", {
+          method: "POST",
+          headers: getHdrs({ "Content-Type": "application/json" }),
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json();
+        if (!r.ok || !data.ok) throw new Error(data.error || "فشل بدء التوليد");
+        startPollingJob(data.job_id);
+        loadVideoJobs();
+      } catch (err) {
+        vsSetStatus("⚠️ " + err.message);
+        byId("vsGenBtn").disabled = false;
+      }
+    });
+  }
+})();
+</script>
+<!-- HERA_VL_SCRIPT_END -->
 
 <script>
 if ("serviceWorker" in navigator) {
