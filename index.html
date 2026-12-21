@@ -831,9 +831,6 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
           <span class="bars"><i></i><i></i><i></i><i></i></span>
           <span>Hera Live</span>
         </button>
-        <!-- HERA_VL_TOPBTN_START -->
-        <button id="openVideoStudioBtn" class="icon-btn" title="استوديو الفيديو" aria-label="استوديو الفيديو">🎬</button>
-        <!-- HERA_VL_TOPBTN_END -->
         <button id="openDashBtn" class="icon-btn" title="Dashboard">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/>
@@ -969,6 +966,15 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         </svg>
         <span class="lbl">الأقسام</span>
       </button>
+        <!-- HERA_VL_DOCKBTN_START -->
+        <button id="dockVideoBtn" class="dock-ico" title="استوديو الفيديو" aria-label="استوديو الفيديو">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="15" height="14" rx="2.5"/>
+            <path d="m17 10 5-3v10l-5-3Z"/>
+          </svg>
+          <span class="lbl">فيديو</span>
+        </button>
+        <!-- HERA_VL_DOCKBTN_END -->
     </div>
 
     <div class="dock-modes" id="dockModes">
@@ -4474,7 +4480,7 @@ checkHealth();
   }
 
   // ربط أزرار التنقل والنموذج
-  if (byId("openVideoStudioBtn")) byId("openVideoStudioBtn").onclick = openVideoStudio;
+  if (byId("dockVideoBtn")) byId("dockVideoBtn").onclick = () => { if (typeof toggleAppleDock === "function") toggleAppleDock(false); openVideoStudio(); };
   if (byId("vsToChatBtn")) byId("vsToChatBtn").onclick = () => switchView("chat");
   if (byId("vsToDashBtn")) byId("vsToDashBtn").onclick = () => switchView("dashboard");
   if (byId("vsRefreshBtn")) byId("vsRefreshBtn").onclick = () => { loadVideoJobs(); notify("🔄 تم تحديث القائمة"); };
