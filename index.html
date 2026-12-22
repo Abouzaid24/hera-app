@@ -2802,10 +2802,21 @@ function openChatImgViewer(imageUrl) {
   ov.hidden = false;
 }
 
+function formatImgSrcBadge(src) {
+  const s = String(src || '').trim();
+  if (!s) return '';
+  if (s === 'bing-mai-2.6') return '🎨 Bing MAI-2.6';
+  if (s === 'cloudflare-flux2-ref') return '⚡ Cloudflare Flux 2';
+  if (s === 'cloudflare-flux') return '⚡ Cloudflare Flux 1';
+  if (s.startsWith('visual_recall#')) return '🧠 الذاكرة البصرية ' + s.slice('visual_recall'.length);
+  return '🎨 ' + s;
+}
+
 function attachImageToBubble(div, imageUrl, opts = {}) {
   const role = opts.role || 'hera';
   const caption = opts.caption || '';
   const alreadySaved = !!opts.alreadySaved;
+  const imageSrc = opts.imageSrc || '';
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start';
   const img = document.createElement('img');
@@ -2814,6 +2825,13 @@ function attachImageToBubble(div, imageUrl, opts = {}) {
   img.style.cssText = 'max-width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid rgba(212,175,55,0.35);display:block;cursor:pointer';
   img.onclick = () => openChatImgViewer(imageUrl);
   wrap.appendChild(img);
+  if (role === 'hera' && imageSrc) {
+    const badge = document.createElement('div');
+    badge.className = 'img-src-badge';
+    badge.style.cssText = 'font-size:11px;color:#d4af37;opacity:.88;background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.28);padding:2px 9px;border-radius:999px;direction:ltr;unicode-bidi:plaintext';
+    badge.textContent = formatImgSrcBadge(imageSrc);
+    wrap.appendChild(badge);
+  }
 
   const actions = document.createElement('div');
   actions.className = 'img-actions';
@@ -2845,17 +2863,21 @@ function attachImageToBubble(div, imageUrl, opts = {}) {
   $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
 }
 
-function savePolledHeraImage(imageUrl) {
+function savePolledHeraImage(imageUrl, imageSrc = '') {
   try {
     const hist = JSON.parse(localStorage.getItem('hera_chat_hist') || '[]');
     for (let i = hist.length - 1; i >= 0; i--) {
-      if (hist[i].role === 'hera') { hist[i].image = imageUrl; break; }
+      if (hist[i].role === 'hera') {
+        hist[i].image = imageUrl;
+        if (imageSrc) hist[i].image_src = imageSrc;
+        break;
+      }
     }
     let keptImgs = 0;
     for (let i = hist.length - 1; i >= 0; i--) {
       if (hist[i].image) {
         keptImgs++;
-        if (keptImgs > 2) delete hist[i].image;
+        if (keptImgs > 2) { delete hist[i].image; delete hist[i].image_src; }
       }
     }
     localStorage.setItem('hera_chat_hist', JSON.stringify(hist));
@@ -2876,8 +2898,8 @@ async function pollImageJob(base, jobId, msgDiv, caption = '') {
       const jd = await pr.json();
       if (jd.status === 'done' && jd.image) {
         statusEl.remove();
-        attachImageToBubble(msgDiv, jd.image, {role: 'hera', caption});
-        savePolledHeraImage(jd.image);
+        attachImageToBubble(msgDiv, jd.image, {role: 'hera', caption, imageSrc: jd.image_src || ''});
+        savePolledHeraImage(jd.image, jd.image_src || '');
         return;
       }
       if (jd.status === 'error' || jd.status === 'not_found') {
@@ -2934,8 +2956,8 @@ async function sendMsg(customText = null, fromLive = false) {
     const reply = d.reply || 'لم يصل رد من الخادم.';
     const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
     if (d.image) {
-      attachImageToBubble(msgDiv, d.image, {role: 'hera', caption: reply, alreadySaved: !!d.visual_recall_id});
-      savePolledHeraImage(d.image);
+      attachImageToBubble(msgDiv, d.image, {role: 'hera', caption: reply, alreadySaved: !!d.visual_recall_id, imageSrc: d.image_src || ''});
+      savePolledHeraImage(d.image, d.image_src || '');
     }
     if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive && $('liveReplyBox')) $('liveReplyBox').textContent = reply;
