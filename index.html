@@ -3893,7 +3893,7 @@ checkHealth();
 
   /* ================= 1. ANIMATED LIVE VIDEO CALL ================= */
   const LIVE_STATES = ["idle", "listening", "thinking", "speaking"];
-  const LIVE_CACHE = "hera-live-videos-v1";
+  const LIVE_CACHE = "hera-live-videos-v2";
   const liveBlobUrls = {};
   let liveAvailStates = [];
   let liveLoadedBase = "";
@@ -3964,12 +3964,36 @@ checkHealth();
     syncActiveLiveVideo();
   }
 
-  async function fetchCachedLiveVideo(base, st) {
-    const url = base + "/api/call/video/" + st;
+  async function fetchCachedLiveVideo(base, st, ver = "") {
+    const baseVideoUrl = base + "/api/call/video/" + st;
+    const url = ver ? (baseVideoUrl + "?v=" + encodeURIComponent(ver)) : baseVideoUrl;
     let cache = null;
     try {
       if ("caches" in window) cache = await caches.open(LIVE_CACHE);
     } catch {}
+
+    if (cache) {
+      try {
+        const hit = await cache.match(url);
+        if (hit && hit.ok) return await hit.blob();
+      } catch {}
+    }
+
+    const r = await fetch(url, { headers: getHdrs(), cache: "no-store" });
+    if (!r.ok) return null;
+    if (cache) {
+      try {
+        const keys = await cache.keys();
+        await Promise.all(
+          keys
+            .filter((req) => req.url.startsWith(baseVideoUrl) && req.url !== url)
+            .map((req) => cache.delete(req))
+        );
+        await cache.put(url, r.clone());
+      } catch {}
+    }
+    return await r.blob();
+  } catch {}
 
     if (cache) {
       try {
@@ -3995,10 +4019,11 @@ checkHealth();
     }
     liveLoading = true;
     try {
-      const r = await fetch(base + "/api/call/videos", { headers: getHdrs() });
+      const r = await fetch(base + "/api/call/videos", { headers: getHdrs(), cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const data = await r.json();
       const states = Array.isArray(data.states) ? data.states : [];
+      const versions = (data && data.versions && typeof data.versions === "object") ? data.versions : {};
       liveAvailStates = states;
       liveLoadedBase = base;
       if (!states.length) {
@@ -4012,7 +4037,7 @@ checkHealth();
         : states;
 
       for (const st of ordered) {
-        const blob = await fetchCachedLiveVideo(base, st);
+        const blob = await fetchCachedLiveVideo(base, st, versions[st] || "");
         if (!blob) continue;
         if (liveBlobUrls[st]) { try { URL.revokeObjectURL(liveBlobUrls[st]); } catch {} }
         const objUrl = URL.createObjectURL(blob);
