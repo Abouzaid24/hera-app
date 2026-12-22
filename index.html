@@ -3146,8 +3146,13 @@ function stopVoice(cancel = false) {
   }
 }
 
+let _voiceStarting = false, _voiceStartTs = 0;
 async function startVoice(inLive = false) {
-  if (listening) { stopVoice(false); return; }
+  if (_voiceStarting) return;
+  if (listening) {
+    stopVoice((Date.now() - _voiceStartTs) < 550);
+    return;
+  }
   const base = activeUrl();
   const AC = window.AudioContext || window.webkitAudioContext;
   const canMic = !!(base && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (AC || window.MediaRecorder));
@@ -3155,6 +3160,9 @@ async function startVoice(inLive = false) {
     _startBrowserSpeechFallback(inLive);
     return;
   }
+  _voiceStarting = true;
+  _voiceStartTs = Date.now();
+  setTimeout(() => { _voiceStarting = false; }, 1200);
   stopHeraAudio();
   try {
     try {
@@ -3169,6 +3177,8 @@ async function startVoice(inLive = false) {
     } catch {
       voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     }
+    _voiceStarting = false;
+    _voiceStartTs = Date.now();
     voiceCancel = false;
 
     // المسار الأساسي عالي الدقة: WAV 16kHz Mono غير مضغوط + تقليم الصمت + VAD دقيق
@@ -3201,9 +3211,12 @@ async function startVoice(inLive = false) {
         _cleanupVoiceRec();
         if ($('liveStartBtn')) $('liveStartBtn').textContent = '🎙 بدء الاستماع';
 
-        if (cancelled || !chunksCopy.length) {
+        if (cancelled || !chunksCopy.length || elapsedMs < 450 || !heardSpeech || speechMs < 150) {
           setLiveVisualState(null);
           if ($('liveBtn')) $('liveBtn').classList.remove('live-on');
+          if (!cancelled && elapsedMs >= 800) {
+            toast('لم ألتقط كلاماً واضحاً، حاول مجدداً.');
+          }
           return;
         }
         const wavBlob = _encodePcmToWav16k(chunksCopy, sampleRate, noiseFloor);
