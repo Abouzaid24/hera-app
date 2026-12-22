@@ -3993,21 +3993,6 @@ checkHealth();
       } catch {}
     }
     return await r.blob();
-  } catch {}
-
-    if (cache) {
-      try {
-        const hit = await cache.match(url);
-        if (hit && hit.ok) return await hit.blob();
-      } catch {}
-    }
-
-    const r = await fetch(url, { headers: getHdrs() });
-    if (!r.ok) return null;
-    if (cache) {
-      try { await cache.put(url, r.clone()); } catch {}
-    }
-    return await r.blob();
   }
 
   async function ensureLiveVideosLoaded() {
