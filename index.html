@@ -1123,6 +1123,9 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <!-- HERA_VL_SIDEBTN_START -->
         <button class="side-item" data-side="video">🎬 استوديو الفيديو</button>
         <!-- HERA_VL_SIDEBTN_END -->
+        <!-- HERA_MCP_SIDEBTN_START -->
+        <button class="side-item" data-side="mcp">🔌 جسر MCP</button>
+        <!-- HERA_MCP_SIDEBTN_END -->
         <button class="side-item" data-side="panel">📊 /panel</button>
         <button class="side-item" data-side="settings">⚙️ الإعدادات</button>
       </nav>
@@ -4778,5 +4781,268 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+<!-- HERA_MCP_MODAL_START -->
+<style>
+  .hmcp-kpi-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .hmcp-kpi{background:rgba(15,8,14,.62);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .hmcp-kpi small{display:block;font-size:10.5px;color:var(--muted)}
+  .hmcp-kpi strong{font-size:15px;color:var(--gold)}
+  .hmcp-card{background:rgba(18,10,16,.72);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+  .hmcp-card.off{opacity:.65}
+  .hmcp-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .hmcp-pill{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--gold)}
+  .hmcp-pill.ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+  .hmcp-pill.err{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.45);color:#fca5a5}
+  .hmcp-tools{display:none;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px;max-height:140px;overflow:auto;font-size:11px}
+  .hmcp-chip{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:4px 9px;font-size:11.5px;cursor:pointer}
+  .hmcp-chip.active{background:linear-gradient(90deg,rgba(201,42,62,.5),rgba(120,20,36,.75));color:var(--gold)}
+  .hmcp-inp{width:100%;box-sizing:border-box;background:rgba(10,6,10,.78);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:12.5px}
+</style>
+
+<div id="mcpModal" class="glass-backdrop" style="z-index:65">
+  <div class="glass-panel">
+    <div class="gp-head">
+      <h3 id="mcpModalTitle">🔌 جسر MCP — المواقع المتصلة</h3>
+      <button id="mcpModalCloseBtn" class="gp-close" data-close="mcpModal">✕</button>
+    </div>
+
+    <div id="mcpMainView" style="display:flex;flex-direction:column;gap:10px">
+      <div class="toolbar" style="flex-wrap:wrap">
+        <button id="mcpOpenAddBtn" class="btn gold">+ إضافة موقع / تطبيق</button>
+        <button id="mcpProbeAllBtn" class="btn sec">🔄 فحص الاتصال</button>
+        <button id="mcpCopyRenderBtn" class="btn sec">📋 JSON لـ Render</button>
+      </div>
+      <div id="mcpKpiRow" class="hmcp-kpi-row"></div>
+      <div id="mcpStatusNote" class="note-line">جارٍ قراءة حالة جسر MCP من السيرفر...</div>
+      <div id="mcpServerList" class="case-list"></div>
+    </div>
+
+    <div id="mcpAddView" style="display:none;flex-direction:column;gap:10px">
+      <button id="mcpBackToMainBtn" class="btn sec">← العودة للمواقع المتصلة</button>
+      <input id="mcpCatSearch" class="hmcp-inp" type="text" placeholder="ابحث عن موقع أو تطبيق (GitHub, Notion, Exa, Drive...)">
+      <div id="mcpCatChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div id="mcpCatList" class="case-list"></div>
+    </div>
+
+    <div id="mcpFormView" style="display:none;flex-direction:column;gap:9px">
+      <button id="mcpBackToCatBtn" class="btn sec">← العودة لدليل المواقع</button>
+      <div id="mcpFormDesc" class="note-line"></div>
+      <input id="amfId" class="hmcp-inp" dir="ltr" placeholder="المعرّف الإنجليزي (مثال: exa)">
+      <input id="amfName" class="hmcp-inp" placeholder="الاسم الظاهر (مثال: Exa Search)">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <select id="amfTransport" class="hmcp-inp">
+          <option value="http">HTTP / SSE (موقع)</option>
+          <option value="stdio">Stdio (أمر محلي)</option>
+        </select>
+        <select id="amfAuthType" class="hmcp-inp">
+          <option value="bearer">Bearer Token</option>
+          <option value="header">API Key Header</option>
+          <option value="env">متغير بيئة</option>
+          <option value="none">بدون توكن</option>
+        </select>
+      </div>
+      <div id="amfHttpBox" style="display:flex;flex-direction:column;gap:8px">
+        <input id="amfUrl" class="hmcp-inp" dir="ltr" placeholder="رابط MCP (https://...)">
+        <input id="amfHeader" class="hmcp-inp" dir="ltr" value="Authorization" placeholder="اسم الترويسة (Header)">
+      </div>
+      <div id="amfStdioBox" style="display:none;flex-direction:column;gap:8px">
+        <input id="amfCmd" class="hmcp-inp" dir="ltr" placeholder="الأمر (python أو npx)">
+        <input id="amfArgs" class="hmcp-inp" dir="ltr" placeholder="المعاملات (مفصولة بمسافة)">
+      </div>
+      <input id="amfEnvVar" class="hmcp-inp" dir="ltr" placeholder="اسم متغير البيئة (مُوصى به لـ Render)">
+      <input id="amfDirectToken" class="hmcp-inp" type="password" dir="ltr" placeholder="أو توكن مباشر (اختياري)">
+      <button id="amfSaveBtn" class="btn gold">💾 حفظ وربط مع هيرا</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const st = { data: null, cat: 'الكل', q: '' };
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const notify = (m) => { if (typeof toast === 'function') toast(m); else alert(m); };
+
+  function showView(v) {
+    el('mcpMainView').style.display = v === 'main' ? 'flex' : 'none';
+    el('mcpAddView').style.display = v === 'add' ? 'flex' : 'none';
+    el('mcpFormView').style.display = v === 'form' ? 'flex' : 'none';
+    el('mcpModalTitle').textContent =
+      v === 'main' ? '🔌 جسر MCP — المواقع المتصلة' :
+      v === 'add' ? '🌐 دليل المواقع والتطبيقات المتاحة' : '🛠️ إعداد ربط خادم MCP';
+  }
+
+  function syncForm() {
+    const isHttp = el('amfTransport').value === 'http';
+    el('amfHttpBox').style.display = isHttp ? 'flex' : 'none';
+    el('amfStdioBox').style.display = isHttp ? 'none' : 'flex';
+  }
+
+  function renderMain(d) {
+    st.data = d;
+    const s = d.summary || {};
+    el('mcpKpiRow').innerHTML =
+      `<div class="hmcp-kpi"><small>البيئة</small><strong>${esc(s.platform || '-')}</strong></div>` +
+      `<div class="hmcp-kpi"><small>المواقع المفعّلة</small><strong>${esc(s.enabled_servers || 0)} / ${esc(s.total_servers || 0)}</strong></div>` +
+      `<div class="hmcp-kpi"><small>متصل حالياً</small><strong>${esc(s.connected_servers || 0)}</strong></div>` +
+      `<div class="hmcp-kpi"><small>الأدوات</small><strong>${esc(s.total_tools || 0)}</strong></div>`;
+    el('mcpStatusNote').textContent = (s.config_source_label || '-') + (d.message ? ' • ' + d.message : '');
+
+    const list = d.servers || [];
+    if (!list.length) {
+      el('mcpServerList').innerHTML = '<div class="note-line">لا توجد مواقع متصلة بعد — اضغط «+ إضافة موقع / تطبيق».</div>';
+      return;
+    }
+    el('mcpServerList').innerHTML = list.map((srv) => {
+      const pill = !srv.enabled ? '<span class="hmcp-pill">معطّل</span>' :
+        (srv.probed ? (srv.connected ? `<span class="hmcp-pill ok">متصل • ${srv.tool_count} أداة</span>` : '<span class="hmcp-pill err">تعذّر الاتصال</span>') : '<span class="hmcp-pill">مفعّل</span>');
+      const toolsHtml = (srv.tools || []).map((t) => `<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)"><b style="color:var(--gold)">${esc(t.name)}</b><div style="color:var(--muted)">${esc(t.description)}</div></div>`).join('');
+      return `<div class="hmcp-card ${srv.enabled ? '' : 'off'}">` +
+        `<div class="hmcp-row"><b>${esc(srv.icon)} ${esc(srv.name)}</b>${pill}</div>` +
+        `<div style="font-size:11.5px;color:var(--muted)">${esc(srv.description)}</div>` +
+        `<div style="font-size:11px;color:var(--muted)"><b>${esc(srv.transport.toUpperCase())}:</b> <code dir="ltr">${esc(srv.endpoint || '-')}</code></div>` +
+        `<div style="font-size:11px;color:var(--muted)"><b>التوثيق:</b> ${esc(srv.auth_hint)}${srv.error ? ` • <span style="color:#fca5a5">${esc(srv.error)}</span>` : ''}</div>` +
+        `<div class="hmcp-row" style="justify-content:flex-start;margin-top:4px">` +
+          `<button class="btn sec" data-amcp="probe" data-id="${esc(srv.id)}" style="padding:5px 9px;font-size:11.5px">🔍 فحص</button>` +
+          (srv.tools && srv.tools.length ? `<button class="btn sec" data-amcp="tools" data-id="${esc(srv.id)}" style="padding:5px 9px;font-size:11.5px">🧰 ${srv.tools.length}</button>` : '') +
+          `<button class="btn sec" data-amcp="toggle" data-id="${esc(srv.id)}" data-en="${srv.enabled ? '0' : '1'}" style="padding:5px 9px;font-size:11.5px">${srv.enabled ? '⏸️ إيقاف' : '▶️ تفعيل'}</button>` +
+          `<button class="btn sec" data-amcp="delete" data-id="${esc(srv.id)}" style="padding:5px 9px;font-size:11.5px;border-color:rgba(239,68,68,.5)">🗑️</button>` +
+        `</div>` +
+        `<div class="hmcp-tools" id="amTools_${esc(srv.id)}">${toolsHtml || 'لا توجد أدوات محمّلة.'}</div>` +
+      `</div>`;
+    }).join('');
+  }
+
+  function renderCatalog() {
+    const cat = (st.data && st.data.catalog) || [];
+    const cats = ['الكل'];
+    cat.forEach((c) => { if (!cats.includes(c.category)) cats.push(c.category); });
+    el('mcpCatChips').innerHTML = cats.map((c) => `<button class="hmcp-chip ${st.cat === c ? 'active' : ''}" data-acat="${esc(c)}">${esc(c)}</button>`).join('');
+    const q = st.q.toLowerCase();
+    const filtered = cat.filter((c) => (st.cat === 'الكل' || c.category === st.cat) && (!q || (c.name + ' ' + c.id + ' ' + c.description + ' ' + c.category).toLowerCase().includes(q)));
+    el('mcpCatList').innerHTML = filtered.map((c) =>
+      `<div class="hmcp-card">` +
+        `<div class="hmcp-row"><b>${esc(c.icon)} ${esc(c.name)}</b><span class="hmcp-pill ${c.installed ? 'ok' : ''}">${c.installed ? 'مضاف' : esc(c.transport.toUpperCase())}</span></div>` +
+        `<div style="font-size:11.5px;color:var(--muted)">${esc(c.description)}</div>` +
+        `<button class="btn ${c.installed ? 'sec' : 'gold'}" data-apick="${esc(c.id)}" style="padding:6px 10px;font-size:12px">${c.installed ? '✏️ تعديل الإعداد' : '+ ربط مع هيرا'}</button>` +
+      `</div>`
+    ).join('');
+  }
+
+  async function apiReq(path, opts) {
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    if (!base) { if (typeof openModal === 'function') openModal('settingsModal'); return null; }
+    const hdrs = typeof authHeaders === 'function' ? authHeaders((opts && opts.headers) || {}) : ((opts && opts.headers) || {});
+    const r = await fetch(base + path, Object.assign({}, opts || {}, { headers: hdrs }));
+    return await r.json();
+  }
+
+  async function loadMcp(probe) {
+    el('mcpStatusNote').textContent = probe ? 'جارٍ فحص الاتصال الفعلي مع خوادم MCP...' : 'جارٍ جلب حالة جسر MCP...';
+    try {
+      const d = await apiReq('/api/mcp/status' + (probe ? '?probe=1' : ''));
+      if (d && d.ok) { renderMain(d); renderCatalog(); }
+      else el('mcpStatusNote').textContent = (d && d.error) || 'تعذّر جلب حالة جسر MCP.';
+    } catch {
+      el('mcpStatusNote').textContent = 'تعذّر الاتصال بالسيرفر — تأكد من رفع التحديث الأخير على Render.';
+    }
+  }
+
+  function openMcpWindow() {
+    showView('main');
+    if (typeof openModal === 'function') openModal('mcpModal');
+    else el('mcpModal').classList.add('open');
+    loadMcp(false);
+  }
+
+  document.querySelectorAll('.side-item[data-side="mcp"]').forEach((b) => {
+    b.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); openMcpWindow(); });
+  });
+  el('mcpModalCloseBtn').addEventListener('click', () => {
+    if (typeof closeModal === 'function') closeModal('mcpModal');
+    else el('mcpModal').classList.remove('open');
+  });
+  el('mcpOpenAddBtn').addEventListener('click', () => { showView('add'); renderCatalog(); });
+  el('mcpBackToMainBtn').addEventListener('click', () => showView('main'));
+  el('mcpBackToCatBtn').addEventListener('click', () => showView('add'));
+  el('mcpProbeAllBtn').addEventListener('click', () => loadMcp(true));
+  el('mcpCopyRenderBtn').addEventListener('click', () => {
+    const txt = (st.data && st.data.render_json) || '{"servers":{}}';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => notify('تم نسخ إعداد HERA_MCP_SERVERS_JSON لـ Render.'));
+    } else prompt('انسخ إعداد Render:', txt);
+  });
+  el('mcpCatSearch').addEventListener('input', (e) => { st.q = e.target.value || ''; renderCatalog(); });
+  el('amfTransport').addEventListener('change', syncForm);
+  el('mcpCatChips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-acat]');
+    if (!b) return;
+    st.cat = b.getAttribute('data-acat');
+    renderCatalog();
+  });
+  el('mcpCatList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-apick]');
+    if (!b || !st.data) return;
+    const item = (st.data.catalog || []).find((x) => x.id === b.getAttribute('data-apick'));
+    if (!item) return;
+    el('mcpFormDesc').textContent = item.description || '';
+    el('amfId').value = item.id === 'custom' ? '' : item.id;
+    el('amfName').value = item.id === 'custom' ? '' : item.name;
+    el('amfTransport').value = item.transport || 'http';
+    el('amfAuthType').value = item.auth_type || 'bearer';
+    el('amfUrl').value = item.url || '';
+    el('amfHeader').value = item.header_name || 'Authorization';
+    el('amfCmd').value = item.command || '';
+    el('amfArgs').value = (item.args || []).join(' ');
+    el('amfEnvVar').value = item.default_env_var || '';
+    el('amfDirectToken').value = '';
+    syncForm();
+    showView('form');
+  });
+  el('amfSaveBtn').addEventListener('click', async () => {
+    const body = {
+      id: el('amfId').value.trim(),
+      name: el('amfName').value.trim(),
+      transport: el('amfTransport').value,
+      auth_type: el('amfAuthType').value,
+      url: el('amfUrl').value.trim(),
+      header_name: el('amfHeader').value.trim(),
+      command: el('amfCmd').value.trim(),
+      args: el('amfArgs').value.trim(),
+      env_var: el('amfEnvVar').value.trim(),
+      direct_token: el('amfDirectToken').value.trim()
+    };
+    const d = await apiReq('/api/mcp/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (!d || !d.ok) { notify((d && d.error) || 'تعذّر حفظ الخادم.'); return; }
+    renderMain(d); renderCatalog(); showView('main');
+    notify(d.message || 'تم ربط خادم MCP بنجاح.');
+  });
+  el('mcpServerList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-amcp]');
+    if (!b) return;
+    const act = b.getAttribute('data-amcp'), id = b.getAttribute('data-id');
+    if (act === 'tools') {
+      const box = el('amTools_' + id);
+      if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
+      return;
+    }
+    if (act === 'probe') {
+      b.disabled = true; b.textContent = '...';
+      const d = await apiReq('/api/mcp/probe', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+      if (d && d.ok) renderMain(d);
+    } else if (act === 'toggle') {
+      const d = await apiReq('/api/mcp/toggle', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id, enabled: b.getAttribute('data-en') === '1'}) });
+      if (d && d.ok) { renderMain(d); notify(d.message || 'تم التحديث.'); }
+    } else if (act === 'delete') {
+      if (!confirm('إزالة خادم MCP «' + id + '»؟')) return;
+      const d = await apiReq('/api/mcp/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+      if (d && d.ok) { renderMain(d); notify(d.message || 'تمت الإزالة.'); }
+    }
+  });
+})();
+</script>
+<!-- HERA_MCP_MODAL_END -->
+
 </body>
 </html>
