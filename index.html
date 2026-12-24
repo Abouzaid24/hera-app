@@ -975,6 +975,12 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
           <span class="lbl">فيديو</span>
         </button>
         <!-- HERA_VL_DOCKBTN_END -->
+        <!-- HERA_3D_DOCKBTN_START -->
+        <button id="dockAvatar3dBtn" class="dock-ico" title="أفاتار هيرا 3D" aria-label="أفاتار هيرا 3D">
+          <span style="font-size:18px;line-height:1">🧊</span>
+          <span class="lbl">3D</span>
+        </button>
+        <!-- HERA_3D_DOCKBTN_END -->
     </div>
 
     <div class="dock-modes" id="dockModes">
@@ -1126,6 +1132,9 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <!-- HERA_MCP_SIDEBTN_START -->
         <button class="side-item" data-side="mcp">🔌 جسر MCP</button>
         <!-- HERA_MCP_SIDEBTN_END -->
+        <!-- HERA_3D_SIDEBTN_START -->
+        <button class="side-item" data-side="avatar3d">🧊 أفاتار 3D</button>
+        <!-- HERA_3D_SIDEBTN_END -->
         <button class="side-item" data-side="panel">📊 /panel</button>
         <button class="side-item" data-side="settings">⚙️ الإعدادات</button>
       </nav>
@@ -1477,6 +1486,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <button class="btn sec" data-den-act="convene_council">🏛️ مجلس الظل</button>
         <button class="btn sec" data-den-act="run_api_health">💓 فحص الـ APIs</button>
         <button id="openPanelFromModal" class="btn gold">🌐 لوحة /panel الكاملة</button>
+        <button id="openAvatar3dFromModal" class="btn sec">🧊 أفاتار هيرا 3D</button>
         <button id="openSettingsFromModal" class="btn sec">⚙️ إعدادات السيرفر</button>
       </div>
       <button id="clearChatFromModal" class="btn sec">🧹 مسح المحادثة المحلية</button>
@@ -5044,5 +5054,93 @@ if ("serviceWorker" in navigator) {
 </script>
 <!-- HERA_MCP_MODAL_END -->
 
+
+<!-- HERA_AVATAR_3D_BRIDGE_V1 -->
+<style id="heraAvatar3dBridgeStyle">
+  #heraAvatar3dOverlay {
+    position: fixed; inset: 0; z-index: 95;
+    display: none; flex-direction: column;
+    background: #0b0b10;
+  }
+  #heraAvatar3dOverlay.open { display: flex; }
+  .a3d-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; background: #14121c; border-bottom: 1px solid rgba(220,38,38,0.35);
+    color: #f3f4f6; font-size: 13px; flex-shrink: 0;
+  }
+  .a3d-bar-actions { display: flex; gap: 8px; align-items: center; }
+  .a3d-btn {
+    border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
+    color: #f3f4f6; padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    text-decoration: none;
+  }
+  .a3d-btn.danger { border-color: rgba(220,38,38,0.55); background: rgba(220,38,38,0.22); }
+  #heraAvatar3dFrame { flex: 1; width: 100%; height: 100%; border: none; background: #0b0b10; }
+</style>
+<div id="heraAvatar3dOverlay" aria-hidden="true">
+  <div class="a3d-bar">
+    <strong style="color:#dc2626;letter-spacing:1px;">🧊 H . V — 3D</strong>
+    <div class="a3d-bar-actions">
+      <a id="heraAvatar3dExternal" class="a3d-btn" href="#" target="_blank" rel="noopener">↗ المتصفح</a>
+      <button type="button" id="heraAvatar3dClose" class="a3d-btn danger">✕ رجوع</button>
+    </div>
+  </div>
+  <iframe id="heraAvatar3dFrame" allow="microphone; autoplay; fullscreen"></iframe>
+</div>
+<script id="heraAvatar3dBridgeScript">
+(function () {
+  const ov = document.getElementById('heraAvatar3dOverlay');
+  const fr = document.getElementById('heraAvatar3dFrame');
+  const ext = document.getElementById('heraAvatar3dExternal');
+  const closeBtn = document.getElementById('heraAvatar3dClose');
+  if (!ov || !fr) return;
+
+  function buildAvatarUrl(embed) {
+    const base = (typeof activeUrl === 'function'
+      ? activeUrl()
+      : (localStorage.getItem('hera_railway') || 'https://hera-code-production.up.railway.app')
+    ).replace(/\/+$/, '');
+    const tok = (typeof state === 'object' && state && state.token)
+      ? state.token
+      : (localStorage.getItem('hera_token') || '');
+    const hp = new URLSearchParams();
+    if (embed) hp.set('embed', '1');
+    if (tok) hp.set('token', tok);
+    const h = hp.toString();
+    return base + '/avatar3d' + (h ? ('#' + h) : '');
+  }
+
+  function openAvatar3d() {
+    if (typeof toggleAppleDock === 'function') { try { toggleAppleDock(false); } catch (_) {} }
+    if (typeof closeModal === 'function') { try { closeModal('appleModal'); } catch (_) {} }
+    ext.href = buildAvatarUrl(false);
+    fr.src = buildAvatarUrl(true);
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeAvatar3d() {
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+    fr.src = 'about:blank';
+  }
+
+  const dockBtn = document.getElementById('dockAvatar3dBtn');
+  if (dockBtn) dockBtn.addEventListener('click', openAvatar3d);
+
+  const modBtn = document.getElementById('openAvatar3dFromModal');
+  if (modBtn) modBtn.addEventListener('click', openAvatar3d);
+
+  document.querySelectorAll('.side-item[data-side="avatar3d"]').forEach((b) => {
+    b.addEventListener('click', openAvatar3d);
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', closeAvatar3d);
+  window.addEventListener('message', (ev) => {
+    if (ev && ev.data && ev.data.type === 'hera_avatar3d_close') closeAvatar3d();
+  });
+})();
+</script>
+<!-- END HERA_AVATAR_3D_BRIDGE_V1 -->
 </body>
 </html>
