@@ -2966,6 +2966,12 @@ async function sendMsg(customText = null, fromLive = false) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     wait.remove();
+    if (d.locked) {
+      if (typeof window.heraShowLock === 'function') {
+        window.heraShowLock(d.lock_reason || 'intruder');
+      }
+      return;
+    }
     const reply = d.reply || 'لم يصل رد من الخادم.';
     const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
     if (d.image) {
@@ -2975,16 +2981,12 @@ async function sendMsg(customText = null, fromLive = false) {
     if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive && $('liveReplyBox')) $('liveReplyBox').textContent = reply;
     speakReply(reply, fromLive);
-    if (d.locked && typeof window.heraShowLock === 'function') {
-      const _lkDelay = (d.lock_reason === 'identity_denial' || d.lock_reason === 'trap_failed') ? 1600 : 120;
-      setTimeout(() => window.heraShowLock(d.lock_reason || 'intruder'), _lkDelay);
-    }
   } catch (err) {
     wait.remove();
     const detail = (err && err.message) ? ` (${err.message})` : '';
     addMsg('hera', HERA_CHAT_LABEL, `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
     if (fromLive) { if ($('liveReplyBox')) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.'; setLiveVisualState(null); }
-  } finally { $('micOrSendBtn').disabled = false; if (!fromLive) $('msgInput').focus(); }
+  } finally { $('micOrSendBtn').disabled = false; if (!fromLive && !($('heraPinLock') && $('heraPinLock').classList.contains('active'))) $('msgInput').focus(); }
 }
 
 let recognition = null, listening = false;
