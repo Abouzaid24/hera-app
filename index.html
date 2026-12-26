@@ -1146,6 +1146,9 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <!-- HERA_3D_SIDEBTN_START -->
         <button class="side-item" data-side="avatar3d">🧊 أفاتار 3D</button>
         <!-- HERA_3D_SIDEBTN_END -->
+        <!-- HERA_BOOKS_SIDEBTN_START -->
+        <button class="side-item" data-side="books">📚 المكتبة</button>
+        <!-- HERA_BOOKS_SIDEBTN_END -->
         <button class="side-item" data-side="panel">📊 /panel</button>
         <button class="side-item" data-side="settings">⚙️ الإعدادات</button>
       </nav>
@@ -1404,6 +1407,27 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
           </div>
         </div>
       </div>
+      <!-- HERA_BOOKS_DASH_START -->
+      <div class="den-card" id="denBooksCard" style="margin-top:12px">
+        <div class="card-h">
+          <h3>📚 مكتبة العرين <span id="dashBooksCount" class="bsc-badge" style="margin-right:6px">0</span></h3>
+          <button id="refreshBooksBtn" class="mini-btn" title="تحديث المكتبة">↻ تحديث</button>
+        </div>
+        <div class="books-toolbar">
+          <input id="dashBookInput" type="text" placeholder="اكتب اسم كتاب لمناقشته مع هيرا (مثل: فن الحرب)...">
+          <button id="dashBookStartBtn" class="btn gold" style="padding:8px 13px;font-size:12.5px">ابدأ النقاش</button>
+        </div>
+        <div class="books-filters" id="dashBooksFilters">
+          <button class="books-fbtn active" data-bfilter="all">الكل</button>
+          <button class="books-fbtn" data-bfilter="discussing">📖 قيد النقاش</button>
+          <button class="books-fbtn" data-bfilter="completed">✅ مكتمل</button>
+          <button class="books-fbtn" data-bfilter="wishlist">🔖 للقراءة</button>
+        </div>
+        <div class="books-grid" id="dashBooksGrid">
+          <div style="color:#bfb0a9;font-size:12.5px">جارٍ تحميل مكتبة العرين...</div>
+        </div>
+      </div>
+      <!-- HERA_BOOKS_DASH_END -->
     </div>
   </div>
 
@@ -2985,6 +3009,8 @@ async function sendMsg(customText = null, fromLive = false) {
     }
     const reply = d.reply || 'لم يصل رد من الخادم.';
     const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
+    if (d.book_card && window.renderChatBookCard) window.renderChatBookCard(msgDiv, d.book_card);
+    if ('active_book' in d && window.setActiveBookBanner) window.setActiveBookBanner(d.active_book);
     if (d.image) {
       attachImageToBubble(msgDiv, d.image, {role: 'hera', caption: reply, alreadySaved: !!d.visual_recall_id, imageSrc: d.image_src || ''});
       savePolledHeraImage(d.image, d.image_src || '');
@@ -3507,13 +3533,13 @@ $('dockSoundBtn').onclick = toggleSound;
 $('dockWardrobeBtn').onclick = () => openHubTab('wardrobe');
 $('dockVisualsBtn').onclick = () => openHubTab('visuals');
 $('dockAppleBtn').onclick = () => giveApple(true);
-$('dockDashBtn').onclick = () => switchView('dashboard');
+$('dockDashBtn').onclick = () => { switchView('dashboard'); if (window.loadDenBooks) window.loadDenBooks(); }
 $('dockSectionsBtn').onclick = () => openHubTab('sections');
 document.querySelectorAll('#dockModes .dock-mbtn').forEach(b => b.onclick = () => { setMode(b.dataset.mode); toast(`Mode: ${b.dataset.mode}`); toggleAppleDock(false); });
 
 $('openSettingsBtn').onclick = () => openModal('settingsModal');
 $('statusDot').onclick = checkHealth;
-$('openDashBtn').onclick = () => switchView('dashboard');
+$('openDashBtn').onclick = () => { switchView('dashboard'); if (window.loadDenBooks) window.loadDenBooks(); }
 $('dashBackChatBtn').onclick = () => switchView('chat');
 $('giveAppleBtn').onclick = () => giveApple(true);
 $('dashAppleCard').onclick = () => giveApple(false);
@@ -3546,6 +3572,7 @@ document.querySelectorAll('.side-item').forEach(btn => {
     else if (['holo','focus','guardian'].includes(a)) setLens(a);
     else if (a === 'wardrobe') openHubTab('wardrobe');
     else if (a === 'visuals') openHubTab('visuals');
+    else if (a === 'books') { if (window.loadDenBooks) window.loadDenBooks(); const bc = $('denBooksCard'); if (bc) bc.scrollIntoView({behavior:'smooth', block:'start'}); }
     else if (a === 'panel') window.open(activeUrl() + '/panel', '_blank');
     else if (a === 'settings') openModal('settingsModal');
   };
@@ -5324,6 +5351,174 @@ if ("serviceWorker" in navigator) {
   box-shadow: none;
 }
 .dock-ico.guard-off .lbl { color: rgba(185, 178, 175, 0.55); }
+/* === HERA_BOOKS_UI_V1 === */
+.active-book-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  margin: 0 10px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: linear-gradient(135deg, rgba(34, 15, 22, 0.92), rgba(16, 9, 14, 0.94));
+  font-size: 12px;
+  color: #f4d898;
+}
+.active-book-bar.show { display: flex; }
+.active-book-bar .abb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.active-book-bar .abb-acts { display: flex; gap: 6px; flex-shrink: 0; }
+.chat-book-card {
+  margin: 6px 0 10px;
+  padding: 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  background: linear-gradient(145deg, rgba(28, 12, 19, 0.92), rgba(14, 8, 12, 0.96));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.cbc-top { display: flex; gap: 12px; align-items: flex-start; }
+.cbc-cover {
+  width: 72px;
+  height: 104px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.04);
+}
+.cbc-cover-ph {
+  width: 72px;
+  height: 104px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: linear-gradient(160deg, rgba(139, 24, 48, 0.45), rgba(24, 12, 18, 0.9));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+}
+.cbc-meta { flex: 1; min-width: 0; text-align: right; }
+.cbc-title { font-size: 15px; font-weight: 700; color: #f6dc9c; line-height: 1.35; }
+.cbc-orig { font-size: 11px; color: #b9a8a2; margin-top: 2px; direction: ltr; text-align: right; }
+.cbc-sub { font-size: 12px; color: #d7c7c0; margin-top: 4px; line-height: 1.4; }
+.cbc-angles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(212, 175, 55, 0.16);
+}
+.cbc-chip {
+  background: rgba(212, 175, 55, 0.11);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  color: #f3d796;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: .18s;
+}
+.cbc-chip:hover { background: rgba(212, 175, 55, 0.24); }
+.cbc-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.books-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+.books-toolbar input {
+  flex: 1;
+  min-width: 170px;
+  background: rgba(14, 9, 13, 0.85);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  color: #f2e8e4;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+.books-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.books-fbtn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.03);
+  color: #cabbb5;
+  cursor: pointer;
+}
+.books-fbtn.active {
+  border-color: rgba(212, 175, 55, 0.7);
+  background: rgba(212, 175, 55, 0.16);
+  color: #f6dc9c;
+}
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 10px;
+}
+.book-shelf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  background: rgba(18, 10, 15, 0.86);
+}
+.bsc-head { display: flex; gap: 10px; align-items: flex-start; }
+.bsc-cov {
+  width: 54px;
+  height: 78px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  flex-shrink: 0;
+}
+.bsc-cov-ph {
+  width: 54px;
+  height: 78px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  background: linear-gradient(160deg, rgba(139,24,48,.42), rgba(20,10,16,.9));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.bsc-info { flex: 1; min-width: 0; text-align: right; }
+.bsc-title { font-size: 13.5px; font-weight: 700; color: #f4d898; line-height: 1.3; }
+.bsc-auth { font-size: 11.5px; color: #bfb0a9; margin-top: 2px; }
+.bsc-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; font-size: 10.5px; }
+.bsc-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.06);
+  color: #dfd1ca;
+}
+.bsc-sum {
+  font-size: 11.5px;
+  color: #cbbcb6;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bsc-acts { display: flex; gap: 6px; margin-top: auto; }
+.bsc-acts button { flex: 1; padding: 6px 8px; font-size: 11.5px; }
+.bdm-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.bdm-item {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(255,255,255,0.04);
+  border-right: 2px solid rgba(212, 175, 55, 0.6);
+  font-size: 12.5px;
+  color: #e7dad4;
+  line-height: 1.5;
+}
 @keyframes hplPulse {
   from { opacity: 0.45; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1.15); }
@@ -5680,5 +5875,356 @@ if ("serviceWorker" in navigator) {
 </script>
 <!-- END_HERA_PIN_LOCK_V1 -->
 
+<!-- HERA_BOOKS_MODAL_JS_V1 -->
+<div id="bookDetailModal" class="glass-backdrop" style="z-index:1200">
+  <div class="glass-panel" style="max-width:560px;max-height:86vh;overflow-y:auto">
+    <div class="gp-head">
+      <h3 id="bdmHeadTitle" style="margin:0;color:#f6dc9c">📚 تفاصيل الكتاب</h3>
+      <button type="button" id="bdmCloseBtn" class="icon-btn" title="إغلاق">✕</button>
+    </div>
+    <div id="bdmBody" style="padding:4px 2px"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const _esc = s => (typeof esc === 'function')
+    ? esc(s)
+    : String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let _booksCache = [];
+  let _curFilter = 'all';
+  let _curDetailBook = null;
+
+  function _ensureActiveBar() {
+    let bar = document.getElementById('activeBookBar');
+    if (bar) return bar;
+    const msgs = document.getElementById('chatMessages');
+    if (!msgs || !msgs.parentNode) return null;
+    bar = document.createElement('div');
+    bar.id = 'activeBookBar';
+    bar.className = 'active-book-bar';
+    bar.innerHTML =
+      '<div class="abb-title" id="abbTitle">📖 جلسة كتاب نشطة</div>' +
+      '<div class="abb-acts">' +
+      '  <button type="button" class="mini-btn on" id="abbSumBtn">خلاصة</button>' +
+      '  <button type="button" class="mini-btn" id="abbCloseBtn">إنهاء</button>' +
+      '</div>';
+    msgs.parentNode.insertBefore(bar, msgs);
+    bar.querySelector('#abbSumBtn').onclick = () => { if (typeof sendMsg === 'function') sendMsg('/خلاصة'); };
+    bar.querySelector('#abbCloseBtn').onclick = () => { if (typeof sendMsg === 'function') sendMsg('/انهاء_الكتاب'); };
+    return bar;
+  }
+
+  window.setActiveBookBanner = function(ab) {
+    const bar = _ensureActiveBar();
+    if (!bar) return;
+    if (ab && ab.title) {
+      const t = document.getElementById('abbTitle');
+      if (t) t.textContent = '📖 جلسة نشطة: ' + ab.title + (ab.author ? ' — ' + ab.author : '');
+      bar.classList.add('show');
+    } else {
+      bar.classList.remove('show');
+    }
+  };
+
+  window.renderChatBookCard = function(msgDiv, card) {
+    if (!msgDiv || !card || !card.title) return;
+    const el = document.createElement('div');
+    el.className = 'chat-book-card';
+    const covHtml = card.cover_url
+      ? `<img class="cbc-cover" src="${_esc(card.cover_url)}" alt="${_esc(card.title)}" onerror="this.outerHTML='<div class=cbc-cover-ph>📚</div>'">`
+      : '<div class="cbc-cover-ph">📚</div>';
+    const subParts = [card.author, card.category, card.published_year].filter(Boolean).join(' • ');
+    const angles = Array.isArray(card.angles) ? card.angles.slice(0, 6) : [];
+    const anglesHtml = angles.length
+      ? '<div class="cbc-angles">' + angles.map((a, idx) =>
+          `<button type="button" class="cbc-chip" data-aidx="${idx}">${_esc(a.label || '')}</button>`
+        ).join('') + '</div>'
+      : '';
+    el.innerHTML = `
+      <div class="cbc-top">
+        ${covHtml}
+        <div class="cbc-meta">
+          <div class="cbc-title">${_esc(card.title)}</div>
+          ${card.original_title ? `<div class="cbc-orig">${_esc(card.original_title)}</div>` : ''}
+          ${subParts ? `<div class="cbc-sub">${_esc(subParts)}</div>` : ''}
+          <div class="cbc-foot">
+            <button type="button" class="mini-btn on" data-bact="summary">📝 خلاصة</button>
+            <button type="button" class="mini-btn" data-bact="complete">✅ إتمام</button>
+            <button type="button" class="mini-btn" data-bact="lib">📚 المكتبة</button>
+          </div>
+        </div>
+      </div>
+      ${anglesHtml}`;
+
+    el.querySelectorAll('.cbc-chip').forEach(btn => {
+      btn.onclick = () => {
+        const a = angles[parseInt(btn.dataset.aidx, 10)];
+        if (a && a.prompt && typeof sendMsg === 'function') sendMsg(a.prompt);
+      };
+    });
+    el.querySelectorAll('[data-bact]').forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.bact;
+        if (act === 'summary' && typeof sendMsg === 'function') sendMsg('/خلاصة');
+        else if (act === 'complete' && typeof sendMsg === 'function') sendMsg('/اتممت الكتاب');
+        else if (act === 'lib') {
+          if (typeof switchView === 'function') switchView('dashboard');
+          window.loadDenBooks();
+          setTimeout(() => {
+            const c = document.getElementById('denBooksCard');
+            if (c) c.scrollIntoView({behavior:'smooth', block:'start'});
+          }, 120);
+        }
+      };
+    });
+
+    const head = msgDiv.querySelector('.msg-head');
+    if (head) head.insertAdjacentElement('afterend', el);
+    else msgDiv.prepend(el);
+    const box = document.getElementById('chatMessages');
+    if (box) box.scrollTop = box.scrollHeight;
+  };
+
+  function _statusLabel(st) {
+    if (st === 'completed') return '✅ مكتمل';
+    if (st === 'wishlist') return '🔖 للقراءة';
+    return '📖 قيد النقاش';
+  }
+
+  function _renderBooksGrid() {
+    const grid = document.getElementById('dashBooksGrid');
+    const cntEl = document.getElementById('dashBooksCount');
+    if (!grid) return;
+    if (cntEl) cntEl.textContent = String(_booksCache.length);
+    const list = _curFilter === 'all'
+      ? _booksCache
+      : _booksCache.filter(b => (b.status || 'discussing') === _curFilter);
+    if (!list.length) {
+      grid.innerHTML = '<div style="color:#bfb0a9;font-size:12.5px;padding:8px 2px">لا توجد كتب في هذا القسم بعد — اكتب اسم كتاب بالأعلى أو أرسل <b>/كتاب فن الحرب</b> في الشات أو الواتساب.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(b => {
+      const cov = b.cover_url
+        ? `<img class="bsc-cov" src="${_esc(b.cover_url)}" alt="${_esc(b.title)}" onerror="this.outerHTML='<div class=bsc-cov-ph>📚</div>'">`
+        : '<div class="bsc-cov-ph">📚</div>';
+      const qCnt = Array.isArray(b.quotes) ? b.quotes.length : 0;
+      const iCnt = Array.isArray(b.key_ideas) ? b.key_ideas.length : 0;
+      return `
+        <div class="book-shelf-card">
+          <div class="bsc-head">
+            ${cov}
+            <div class="bsc-info">
+              <div class="bsc-title">${_esc(b.title)}</div>
+              <div class="bsc-auth">${_esc(b.author || 'مؤلف غير محدد')}${b.published_year ? ' • ' + _esc(b.published_year) : ''}</div>
+              <div class="bsc-badges">
+                <span class="bsc-badge">${_statusLabel(b.status)}</span>
+                ${iCnt ? `<span class="bsc-badge">💡 ${iCnt}</span>` : ''}
+                ${qCnt ? `<span class="bsc-badge">❝ ${qCnt}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          ${b.summary ? `<div class="bsc-sum">${_esc(b.summary)}</div>` : ''}
+          <div class="bsc-acts">
+            <button type="button" class="btn gold" data-bcontinue="${b.id}">💬 متابعة النقاش</button>
+            <button type="button" class="btn sec" data-bdetail="${b.id}">📖 الخلاصة</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-bcontinue]').forEach(btn => {
+      btn.onclick = () => {
+        const b = _booksCache.find(x => String(x.id) === String(btn.dataset.bcontinue));
+        if (!b) return;
+        if (typeof switchView === 'function') switchView('chat');
+        if (typeof sendMsg === 'function') sendMsg('/كتاب ' + b.title);
+      };
+    });
+    grid.querySelectorAll('[data-bdetail]').forEach(btn => {
+      btn.onclick = () => window.openBookDetailModal(parseInt(btn.dataset.bdetail, 10));
+    });
+  }
+
+  window.loadDenBooks = async function() {
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    if (!base) return;
+    try {
+      const r = await fetch(base + '/api/chat/books', {
+        headers: typeof authHeaders === 'function' ? authHeaders() : {}
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) {
+        _booksCache = Array.isArray(d.books) ? d.books : [];
+        _renderBooksGrid();
+        window.setActiveBookBanner(d.active_book || null);
+      }
+    } catch {}
+  };
+
+  function _closeDetailModal() {
+    const m = document.getElementById('bookDetailModal');
+    if (m) m.classList.remove('open');
+  }
+
+  function _renderDetailBody(b) {
+    _curDetailBook = b;
+    const body = document.getElementById('bdmBody');
+    const head = document.getElementById('bdmHeadTitle');
+    if (head) head.textContent = '📚 ' + (b.title || 'تفاصيل الكتاب');
+    if (!body) return;
+
+    const cov = b.cover_url
+      ? `<img class="cbc-cover" src="${_esc(b.cover_url)}" alt="${_esc(b.title)}" onerror="this.outerHTML='<div class=cbc-cover-ph>📚</div>'">`
+      : '<div class="cbc-cover-ph">📚</div>';
+    const ideas = Array.isArray(b.key_ideas) ? b.key_ideas : [];
+    const quotes = Array.isArray(b.quotes) ? b.quotes : [];
+
+    body.innerHTML = `
+      <div class="cbc-top" style="margin-bottom:12px">
+        ${cov}
+        <div class="cbc-meta">
+          <div class="cbc-title">${_esc(b.title)}</div>
+          ${b.original_title ? `<div class="cbc-orig">${_esc(b.original_title)}</div>` : ''}
+          <div class="cbc-sub">${_esc([b.author, b.category, b.published_year].filter(Boolean).join(' • '))}</div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="bdmStatusSel" style="background:#150c12;color:#f5db9c;border:1px solid rgba(212,175,55,.4);border-radius:8px;padding:4px 8px;font-size:12px">
+              <option value="discussing" ${b.status==='discussing'?'selected':''}>📖 قيد النقاش</option>
+              <option value="completed" ${b.status==='completed'?'selected':''}>✅ مكتمل</option>
+              <option value="wishlist" ${b.status==='wishlist'?'selected':''}>🔖 للقراءة</option>
+            </select>
+            ${b.progress_note ? `<span class="bsc-badge">📍 ${_esc(b.progress_note)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <b style="color:#f4d898;font-size:13px">📝 خلاصة الكتاب والنقاش</b>
+          <button type="button" class="mini-btn on" id="bdmGenSumBtn">✨ تحديث الخلاصة</button>
+        </div>
+        <div class="bdm-item" id="bdmSumText">${_esc(b.summary || 'لم تُحفظ خلاصة بعد — اضغط «تحديث الخلاصة» لتوليدها مع هيرا.')}</div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b style="color:#f4d898;font-size:13px">💡 الأفكار المستفادة (${ideas.length})</b>
+          <button type="button" class="mini-btn" id="bdmAddIdeaBtn">+ فكرة</button>
+        </div>
+        <div class="bdm-list">${ideas.length ? ideas.map(x => `<div class="bdm-item">${_esc(x)}</div>`).join('') : '<div style="font-size:12px;color:#9f908a;margin-top:4px">لا توجد أفكار مسجلة بعد.</div>'}</div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b style="color:#f4d898;font-size:13px">❝ الاقتباسات المحفوظة (${quotes.length})</b>
+          <button type="button" class="mini-btn" id="bdmAddQuoteBtn">+ اقتباس</button>
+        </div>
+        <div class="bdm-list">${quotes.length ? quotes.map(x => `<div class="bdm-item">«${_esc(x)}»</div>`).join('') : '<div style="font-size:12px;color:#9f908a;margin-top:4px">لا توجد اقتباسات محفوظة بعد.</div>'}</div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn gold" id="bdmResumeBtn" style="flex:2">💬 متابعة النقاش في الشات</button>
+        <button type="button" class="btn sec" id="bdmDelBtn" style="flex:1;color:#ff9e9e">🗑️ حذف</button>
+      </div>`;
+
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    const hdrs = () => (typeof authHeaders === 'function' ? authHeaders({'Content-Type':'application/json'}) : {'Content-Type':'application/json'});
+
+    body.querySelector('#bdmStatusSel').onchange = async (e) => {
+      const r = await fetch(`${base}/api/chat/books/${b.id}/update`, {
+        method: 'POST', headers: hdrs(), body: JSON.stringify({status: e.target.value})
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) { _renderDetailBody(d.book); window.loadDenBooks(); if (typeof toast === 'function') toast('تم تحديث حالة الكتاب.'); }
+    };
+    body.querySelector('#bdmGenSumBtn').onclick = async (e) => {
+      const btn = e.target; btn.disabled = true; btn.textContent = 'جارٍ التلخيص...';
+      try {
+        const r = await fetch(`${base}/api/chat/books/${b.id}/summarize`, { method: 'POST', headers: hdrs() });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok && d.book) { _renderDetailBody(d.book); window.loadDenBooks(); if (typeof toast === 'function') toast('تم تحديث خلاصة الكتاب.'); }
+      } finally { btn.disabled = false; btn.textContent = '✨ تحديث الخلاصة'; }
+    };
+    body.querySelector('#bdmAddIdeaBtn').onclick = async () => {
+      const txt = prompt('اكتب الفكرة المستفادة لحفظها في الكتاب:');
+      if (!txt || !txt.trim()) return;
+      const r = await fetch(`${base}/api/chat/books/${b.id}/update`, {
+        method: 'POST', headers: hdrs(), body: JSON.stringify({add_idea: txt.trim()})
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) { _renderDetailBody(d.book); window.loadDenBooks(); }
+    };
+    body.querySelector('#bdmAddQuoteBtn').onclick = async () => {
+      const txt = prompt('اكتب الاقتباس لحفظه في الكتاب:');
+      if (!txt || !txt.trim()) return;
+      const r = await fetch(`${base}/api/chat/books/${b.id}/update`, {
+        method: 'POST', headers: hdrs(), body: JSON.stringify({add_quote: txt.trim()})
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) { _renderDetailBody(d.book); window.loadDenBooks(); }
+    };
+    body.querySelector('#bdmResumeBtn').onclick = () => {
+      _closeDetailModal();
+      if (typeof switchView === 'function') switchView('chat');
+      if (typeof sendMsg === 'function') sendMsg('/كتاب ' + b.title);
+    };
+    body.querySelector('#bdmDelBtn').onclick = async () => {
+      if (!confirm('هل تريد حذف «' + b.title + '» من مكتبة العرين؟')) return;
+      const r = await fetch(`${base}/api/chat/books/${b.id}`, {
+        method: 'DELETE', headers: typeof authHeaders === 'function' ? authHeaders() : {}
+      });
+      if (r.ok) { _closeDetailModal(); window.loadDenBooks(); if (typeof toast === 'function') toast('تم حذف الكتاب من المكتبة.'); }
+    };
+  }
+
+  window.openBookDetailModal = async function(bookId) {
+    const m = document.getElementById('bookDetailModal');
+    if (!m) return;
+    const cached = _booksCache.find(x => String(x.id) === String(bookId));
+    if (cached) _renderDetailBody(cached);
+    m.classList.add('open');
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    if (!base) return;
+    try {
+      const r = await fetch(`${base}/api/chat/books/${bookId}`, {
+        headers: typeof authHeaders === 'function' ? authHeaders() : {}
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok && d.book) _renderDetailBody(d.book);
+    } catch {}
+  };
+
+  const bdmClose = document.getElementById('bdmCloseBtn');
+  if (bdmClose) bdmClose.onclick = _closeDetailModal;
+  const bdmBack = document.getElementById('bookDetailModal');
+  if (bdmBack) bdmBack.addEventListener('click', e => { if (e.target === bdmBack) _closeDetailModal(); });
+
+  const fWrap = document.getElementById('dashBooksFilters');
+  if (fWrap) {
+    fWrap.querySelectorAll('.books-fbtn').forEach(btn => {
+      btn.onclick = () => {
+        _curFilter = btn.dataset.bfilter || 'all';
+        fWrap.querySelectorAll('.books-fbtn').forEach(x => x.classList.toggle('active', x === btn));
+        _renderBooksGrid();
+      };
+    });
+  }
+  const refBtn = document.getElementById('refreshBooksBtn');
+  if (refBtn) refBtn.onclick = () => window.loadDenBooks();
+
+  const startBtn = document.getElementById('dashBookStartBtn');
+  const startInp = document.getElementById('dashBookInput');
+  const _goStartBook = () => {
+    const q = (startInp && startInp.value || '').trim();
+    if (!q) return;
+    startInp.value = '';
+    if (typeof switchView === 'function') switchView('chat');
+    if (typeof sendMsg === 'function') sendMsg('/كتاب ' + q);
+  };
+  if (startBtn) startBtn.onclick = _goStartBook;
+  if (startInp) startInp.addEventListener('keydown', e => { if (e.key === 'Enter') _goStartBook(); });
+
+  setTimeout(() => { window.loadDenBooks(); }, 1400);
+})();
+</script>
 </body>
 </html>
