@@ -2975,6 +2975,10 @@ async function sendMsg(customText = null, fromLive = false) {
     if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive && $('liveReplyBox')) $('liveReplyBox').textContent = reply;
     speakReply(reply, fromLive);
+    if (d.locked && typeof window.heraShowLock === 'function') {
+      const _lkDelay = (d.lock_reason === 'identity_denial' || d.lock_reason === 'trap_failed') ? 1600 : 120;
+      setTimeout(() => window.heraShowLock(d.lock_reason || 'intruder'), _lkDelay);
+    }
   } catch (err) {
     wait.remove();
     const detail = (err && err.message) ? ` (${err.message})` : '';
@@ -5142,5 +5146,387 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
 <!-- END HERA_AVATAR_3D_BRIDGE_V1 -->
+
+<!-- HERA_PIN_LOCK_V1 -->
+<style id="hera-pin-lock-style">
+#heraPinLock {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 18px;
+  background: radial-gradient(circle at 50% 22%, rgba(110, 14, 28, 0.42), rgba(10, 8, 12, 0.98) 68%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #f4e6d2;
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#heraPinLock.active { display: flex; }
+.hpl-card {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+.hpl-avatar-wrap {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  padding: 4px;
+  background: linear-gradient(135deg, #d4af37, #8b1122 55%, #d4af37);
+  box-shadow: 0 0 32px rgba(178, 24, 43, 0.55), 0 0 12px rgba(212, 175, 55, 0.3);
+}
+.hpl-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 50%;
+  display: block;
+  border: 2px solid #120d11;
+}
+.hpl-badge {
+  position: absolute;
+  bottom: 2px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #140c10;
+  border: 1.5px solid #d4af37;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.65);
+}
+.hpl-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #f3d693;
+  margin: 0;
+}
+.hpl-sub {
+  font-size: 13px;
+  color: #cbb8b0;
+  margin: -6px 0 2px;
+  line-height: 1.5;
+  min-height: 20px;
+}
+.hpl-dots {
+  display: flex;
+  direction: ltr;
+  gap: 16px;
+  margin: 6px 0;
+}
+.hpl-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(212, 175, 55, 0.55);
+  background: transparent;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.hpl-dot.filled {
+  background: #d4af37;
+  border-color: #f3d693;
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.75);
+  transform: scale(1.12);
+}
+.hpl-dots.checking .hpl-dot {
+  border-color: #f3d693;
+  animation: hplPulse 0.7s infinite alternate;
+}
+.hpl-dots.error .hpl-dot {
+  background: #d92638;
+  border-color: #ff4d5e;
+  box-shadow: 0 0 12px rgba(217, 38, 56, 0.8);
+}
+.hpl-dots.shake { animation: hplShake 0.38s ease; }
+.hpl-err {
+  font-size: 12.5px;
+  color: #ff7b89;
+  min-height: 19px;
+  margin: -4px 0 2px;
+}
+.hpl-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 74px);
+  gap: 12px 18px;
+  direction: ltr;
+  margin-top: 4px;
+}
+.hpl-key {
+  width: 74px;
+  height: 58px;
+  border-radius: 16px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: rgba(26, 16, 22, 0.86);
+  color: #f7ead7;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.08s ease, border-color 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.hpl-key:active {
+  transform: scale(0.94);
+  background: rgba(139, 17, 34, 0.65);
+  border-color: #d4af37;
+}
+.hpl-key.fn {
+  font-size: 15px;
+  color: #d4af37;
+  background: rgba(20, 12, 16, 0.6);
+}
+.hpl-key:disabled { opacity: 0.45; pointer-events: none; }
+@keyframes hplShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-7px); }
+  80% { transform: translateX(7px); }
+}
+@keyframes hplPulse {
+  from { opacity: 0.45; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+</style>
+
+<div id="heraPinLock" aria-hidden="true">
+  <div class="hpl-card">
+    <div class="hpl-avatar-wrap">
+      <img class="hpl-avatar" src="./assets/lock_hera.jpg?v=1" alt="HERA Lock">
+      <div class="hpl-badge">🔒</div>
+    </div>
+    <h2 class="hpl-title">H . V — العرين مغلق</h2>
+    <p class="hpl-sub" id="hplSub">أدخل رمز الدخول ذي الأرقام الأربعة</p>
+    <div class="hpl-dots" id="hplDots">
+      <span class="hpl-dot"></span>
+      <span class="hpl-dot"></span>
+      <span class="hpl-dot"></span>
+      <span class="hpl-dot"></span>
+    </div>
+    <div class="hpl-err" id="hplErr"></div>
+    <div class="hpl-pad" id="hplPad">
+      <button type="button" class="hpl-key" data-k="1">1</button>
+      <button type="button" class="hpl-key" data-k="2">2</button>
+      <button type="button" class="hpl-key" data-k="3">3</button>
+      <button type="button" class="hpl-key" data-k="4">4</button>
+      <button type="button" class="hpl-key" data-k="5">5</button>
+      <button type="button" class="hpl-key" data-k="6">6</button>
+      <button type="button" class="hpl-key" data-k="7">7</button>
+      <button type="button" class="hpl-key" data-k="8">8</button>
+      <button type="button" class="hpl-key" data-k="9">9</button>
+      <button type="button" class="hpl-key fn" data-k="clr">مسح</button>
+      <button type="button" class="hpl-key" data-k="0">0</button>
+      <button type="button" class="hpl-key fn" data-k="del">⌫</button>
+    </div>
+  </div>
+</div>
+
+<script id="hera-pin-lock-script">
+(function () {
+  const TRUST_KEY = 'hera_pin_trusted_at_v1';
+  const IDLE_MS = 15 * 60 * 1000; // 15 دقيقة خمول
+  const overlay = document.getElementById('heraPinLock');
+  const dotsEl = document.getElementById('hplDots');
+  const dotEls = Array.from(dotsEl.querySelectorAll('.hpl-dot'));
+  const subEl = document.getElementById('hplSub');
+  const errEl = document.getElementById('hplErr');
+  const padEl = document.getElementById('hplPad');
+  const keys = Array.from(padEl.querySelectorAll('.hpl-key'));
+
+  let pin = '';
+  let busy = false;
+  let cooldownTimer = null;
+
+  function _base() {
+    try { return typeof activeUrl === 'function' ? activeUrl() : ''; } catch { return ''; }
+  }
+  function _hdrs(extra) {
+    try { return typeof authHeaders === 'function' ? authHeaders(extra || {}) : (extra || {}); } catch { return extra || {}; }
+  }
+  function _setBusy(v) {
+    busy = v;
+    keys.forEach(k => k.disabled = v);
+    dotsEl.classList.toggle('checking', v);
+  }
+  function _renderDots() {
+    dotEls.forEach((d, i) => d.classList.toggle('filled', i < pin.length));
+  }
+  function _touchActivity() {
+    if (!overlay.classList.contains('active') && localStorage.getItem(TRUST_KEY)) {
+      localStorage.setItem(TRUST_KEY, String(Date.now()));
+    }
+  }
+
+  function showLock(reason) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    pin = '';
+    dotsEl.classList.remove('error', 'shake', 'checking');
+    _renderDots();
+    errEl.textContent = '';
+    if (reason === 'identity_denial' || reason === 'trap_failed' || reason === 'intruder') {
+      subEl.textContent = 'تم رصد دخيل وإرسال تنبيه إلى زيدون — العرين مغلق';
+    } else if (reason === 'idle') {
+      subEl.textContent = 'العرين في وضع السكون — أدخل الرمز للمتابعة';
+    } else {
+      subEl.textContent = 'أدخل رمز الدخول ذي الأرقام الأربعة';
+    }
+    overlay.classList.add('active');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideLock() {
+    overlay.classList.remove('active');
+    overlay.setAttribute('aria-hidden', 'true');
+    pin = '';
+    _renderDots();
+    errEl.textContent = '';
+    localStorage.setItem(TRUST_KEY, String(Date.now()));
+  }
+
+  function startCooldown(sec) {
+    clearInterval(cooldownTimer);
+    let left = Math.max(1, parseInt(sec, 10) || 0);
+    _setBusy(true);
+    errEl.textContent = `محاولات خاطئة متكررة — انتظر ${left} ثانية`;
+    cooldownTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(cooldownTimer);
+        _setBusy(false);
+        errEl.textContent = '';
+      } else {
+        errEl.textContent = `محاولات خاطئة متكررة — انتظر ${left} ثانية`;
+      }
+    }, 1000);
+  }
+
+  async function submitPin() {
+    const base = _base();
+    if (!base) {
+      errEl.textContent = 'رابط السيرفر غير مضبوط بعد.';
+      pin = ''; _renderDots();
+      return;
+    }
+    _setBusy(true);
+    errEl.textContent = 'جارٍ التحقق...';
+    try {
+      const r = await fetch(base + '/api/chat/unlock', {
+        method: 'POST',
+        headers: _hdrs({'Content-Type': 'application/json'}),
+        body: JSON.stringify({pin})
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.ok) {
+        _setBusy(false);
+        hideLock();
+        if (typeof toast === 'function') toast(data.message || 'أهلاً بعودتك يا زيدون.');
+        return;
+      }
+      _setBusy(false);
+      dotsEl.classList.add('error', 'shake');
+      errEl.textContent = data.message || 'الرمز غير صحيح — العرين مغلق.';
+      if (data.cooldown_sec && data.cooldown_sec > 0) {
+        pin = ''; _renderDots();
+        startCooldown(data.cooldown_sec);
+      } else {
+        setTimeout(() => {
+          pin = '';
+          dotsEl.classList.remove('error', 'shake');
+          _renderDots();
+        }, 420);
+      }
+    } catch (e) {
+      _setBusy(false);
+      pin = '';
+      _renderDots();
+      errEl.textContent = 'تعذّر الاتصال بالسيرفر، أعد المحاولة بعد لحظات.';
+    }
+  }
+
+  function handleKey(k) {
+    if (busy) return;
+    if (k === 'clr') { pin = ''; errEl.textContent = ''; _renderDots(); return; }
+    if (k === 'del') { pin = pin.slice(0, -1); _renderDots(); return; }
+    if (/^[0-9]$/.test(k) && pin.length < 4) {
+      pin += k;
+      errEl.textContent = '';
+      _renderDots();
+      if (pin.length === 4) submitPin();
+    }
+  }
+
+  padEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hpl-key');
+    if (btn) handleKey(btn.dataset.k);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!overlay.classList.contains('active')) return;
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
+    else if (e.key === 'Backspace') { e.preventDefault(); handleKey('del'); }
+    else if (e.key === 'Escape') { e.preventDefault(); handleKey('clr'); }
+  });
+
+  async function syncServerLockStatus() {
+    const base = _base();
+    if (!base) return;
+    try {
+      const r = await fetch(base + '/api/chat/lock_status', { headers: _hdrs() });
+      if (!r.ok) return;
+      const st = await r.json().catch(() => ({}));
+      if (st.locked) {
+        showLock(st.reason || 'intruder');
+        if (st.cooldown_sec > 0) startCooldown(st.cooldown_sec);
+      }
+    } catch {}
+  }
+
+  function checkStartupOrIdle() {
+    const last = parseInt(localStorage.getItem(TRUST_KEY) || '0', 10);
+    if (!last) {
+      showLock('new_device');
+    } else if (Date.now() - last > IDLE_MS) {
+      showLock('idle');
+    }
+    syncServerLockStatus();
+  }
+
+  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, _touchActivity, {passive: true}));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkStartupOrIdle();
+  });
+
+  window.heraShowLock = showLock;
+  window.heraLockApp = async function (reason) {
+    showLock(reason || 'manual');
+    const base = _base();
+    if (base) {
+      fetch(base + '/api/chat/lock', {
+        method: 'POST',
+        headers: _hdrs({'Content-Type': 'application/json'}),
+        body: JSON.stringify({reason: reason || 'manual'})
+      }).catch(() => {});
+    }
+  };
+
+  setTimeout(checkStartupOrIdle, 180);
+})();
+</script>
+<!-- END_HERA_PIN_LOCK_V1 -->
+
 </body>
 </html>

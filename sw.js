@@ -1,4 +1,4 @@
-const CACHE_NAME = "hera-pwa-v22";
+const CACHE_NAME = "hera-pwa-v23";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,8 @@ const CORE_ASSETS = [
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
   "./assets/den_bg.jpg",
-  "./assets/logo_wm.png"
+  "./assets/logo_wm.png",
+  "./assets/lock_hera.jpg"
 ];
 
 self.addEventListener("install", (event) => {
