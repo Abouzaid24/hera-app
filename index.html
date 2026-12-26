@@ -5463,6 +5463,27 @@ if ("serviceWorker" in navigator) {
     }, 1000);
   }
 
+  async function requestIntruderDebrief(base) {
+    if (!base) return;
+    const label = (typeof HERA_CHAT_LABEL !== 'undefined') ? HERA_CHAT_LABEL : 'HERA';
+    const wait = (typeof addMsg === 'function') ? addMsg('hera', label, 'تتفقّد ما حدث...', false) : null;
+    try {
+      const r = await fetch(base + '/api/chat/debrief', {
+        method: 'POST',
+        headers: _hdrs({'Content-Type': 'application/json'}),
+        body: '{}'
+      });
+      const d = await r.json().catch(() => ({}));
+      if (wait) wait.remove();
+      if (d && d.reply && typeof addMsg === 'function') {
+        addMsg('hera', label, d.reply, true, null);
+        if (typeof speakReply === 'function') speakReply(d.reply, false);
+      }
+    } catch {
+      if (wait) wait.remove();
+    }
+  }
+
   async function submitPin() {
     const base = _base();
     if (!base) {
@@ -5483,6 +5504,7 @@ if ("serviceWorker" in navigator) {
         _setBusy(false);
         hideLock();
         if (typeof toast === 'function') toast(data.message || 'أهلاً بعودتك يا زيدون.');
+        if (data.was_intruder_lock) requestIntruderDebrief(base);
         return;
       }
       _setBusy(false);
