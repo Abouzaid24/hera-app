@@ -5350,6 +5350,52 @@ if ("serviceWorker" in navigator) {
   let pin = '';
   let busy = false;
   let cooldownTimer = null;
+  let lastCaptureTs = 0;
+
+  async function captureIntruderPhoto() {
+    const now = Date.now();
+    if (now - lastCaptureTs < 8000) return;
+    lastCaptureTs = now;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } },
+        audio: false
+      });
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.muted = true;
+      video.playsInline = true;
+      await video.play();
+      await new Promise(res => setTimeout(res, 260));
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fname = `hera_intruder_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }, 'image/jpeg', 0.88);
+    } catch (e) {
+      if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch {} }
+    }
+  }
 
   function _base() {
     try { return typeof activeUrl === 'function' ? activeUrl() : ''; } catch { return ''; }
@@ -5379,6 +5425,7 @@ if ("serviceWorker" in navigator) {
     errEl.textContent = '';
     if (reason === 'identity_denial' || reason === 'trap_failed' || reason === 'intruder') {
       subEl.textContent = 'تم رصد دخيل وإرسال تنبيه إلى زيدون — العرين مغلق';
+      captureIntruderPhoto();
     } else if (reason === 'idle') {
       subEl.textContent = 'العرين في وضع السكون — أدخل الرمز للمتابعة';
     } else {
