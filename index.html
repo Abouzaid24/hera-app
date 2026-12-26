@@ -845,6 +845,11 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 
       <div class="top-right">
         <span id="statusDot" class="status-dot" title="حالة الاتصال"></span>
+        <button id="quickLockBtn" class="icon-btn" title="قفل العرين فوراً" onclick="window.heraLockApp && window.heraLockApp('manual')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+        </button>
         <button id="newChatBtn" class="icon-btn" title="محادثة جديدة">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
@@ -1409,6 +1414,13 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
     <div class="gp-head">
       <h3>🍎 عرين هيرا</h3>
       <button class="gp-close" data-close="appleModal">✕</button>
+    </div>
+    <div id="guardToggleBar" class="guard-toggle-bar">
+      <div class="gtb-info">
+        <b id="guardToggleTitle">🛡️ رصد الدخيل في الشات: مفعّل</b>
+        <small>السكون (ساعتان) + الرمز + صورة الخطأ تبقى فعالة دائماً</small>
+      </div>
+      <button type="button" id="guardToggleBtn" class="btn sec gtb-btn">إيقاف</button>
     </div>
 
     <div class="modal-tabs">
@@ -5299,6 +5311,31 @@ if ("serviceWorker" in navigator) {
   60% { transform: translateX(-7px); }
   80% { transform: translateX(7px); }
 }
+.guard-toggle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin: 0 0 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  background: rgba(24, 14, 20, 0.78);
+}
+.guard-toggle-bar.off {
+  border-color: rgba(255, 165, 90, 0.35);
+  background: rgba(36, 22, 16, 0.72);
+}
+.gtb-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+.gtb-info b { font-size: 13px; color: #f3d693; }
+.guard-toggle-bar.off .gtb-info b { color: #ffbe85; }
+.gtb-info small { font-size: 11px; color: #bfb0a8; line-height: 1.35; }
+.gtb-btn { padding: 6px 12px !important; font-size: 12.5px !important; flex-shrink: 0; }
 @keyframes hplPulse {
   from { opacity: 0.45; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1.15); }
@@ -5340,7 +5377,7 @@ if ("serviceWorker" in navigator) {
 <script id="hera-pin-lock-script">
 (function () {
   const TRUST_KEY = 'hera_pin_trusted_at_v1';
-  const IDLE_MS = 15 * 60 * 1000; // 15 دقيقة خمول
+  const IDLE_MS = 2 * 60 * 60 * 1000; // ساعتان خمول
   const overlay = document.getElementById('heraPinLock');
   const dotsEl = document.getElementById('hplDots');
   const dotEls = Array.from(dotsEl.querySelectorAll('.hpl-dot'));
@@ -5353,6 +5390,8 @@ if ("serviceWorker" in navigator) {
   let busy = false;
   let cooldownTimer = null;
   let lastCaptureTs = 0;
+  let localPinFails = 0;
+  let guardEnabled = true;
 
   async function captureIntruderPhoto() {
     const now = Date.now();
@@ -5425,7 +5464,7 @@ if ("serviceWorker" in navigator) {
     dotsEl.classList.remove('error', 'shake', 'checking');
     _renderDots();
     errEl.textContent = '';
-    if (reason === 'identity_denial' || reason === 'trap_failed' || reason === 'intruder') {
+    if (reason === 'identity_denial' || reason === 'trap_failed' || reason === 'intruder' || reason === 'ai_intruder') {
       subEl.textContent = 'تم رصد دخيل وإرسال تنبيه إلى زيدون — العرين مغلق';
       captureIntruderPhoto();
     } else if (reason === 'idle') {
@@ -5441,6 +5480,7 @@ if ("serviceWorker" in navigator) {
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
     pin = '';
+    localPinFails = 0;
     _renderDots();
     errEl.textContent = '';
     localStorage.setItem(TRUST_KEY, String(Date.now()));
@@ -5510,6 +5550,10 @@ if ("serviceWorker" in navigator) {
       _setBusy(false);
       dotsEl.classList.add('error', 'shake');
       errEl.textContent = data.message || 'الرمز غير صحيح — العرين مغلق.';
+      localPinFails += 1;
+      if ((data.attempts_failed && data.attempts_failed >= 2) || localPinFails >= 2 || (data.cooldown_sec && data.cooldown_sec > 0)) {
+        captureIntruderPhoto();
+      }
       if (data.cooldown_sec && data.cooldown_sec > 0) {
         pin = ''; _renderDots();
         startCooldown(data.cooldown_sec);
@@ -5559,6 +5603,7 @@ if ("serviceWorker" in navigator) {
       const r = await fetch(base + '/api/chat/lock_status', { headers: _hdrs() });
       if (!r.ok) return;
       const st = await r.json().catch(() => ({}));
+      if (typeof st.intruder_guard === 'boolean') renderGuardUI(st.intruder_guard);
       if (st.locked) {
         showLock(st.reason || 'intruder');
         if (st.cooldown_sec > 0) startCooldown(st.cooldown_sec);
@@ -5593,6 +5638,50 @@ if ("serviceWorker" in navigator) {
       }).catch(() => {});
     }
   };
+
+  function renderGuardUI(enabled) {
+    guardEnabled = !!enabled;
+    const bar = document.getElementById('guardToggleBar');
+    const title = document.getElementById('guardToggleTitle');
+    const btn = document.getElementById('guardToggleBtn');
+    if (!bar || !title || !btn) return;
+    bar.classList.toggle('off', !guardEnabled);
+    title.textContent = guardEnabled
+      ? '🛡️ رصد الدخيل في الشات: مفعّل'
+      : '🛡️ رصد الدخيل في الشات: متوقف (وضع التجربة)';
+    btn.textContent = guardEnabled ? 'إيقاف' : 'تفعيل';
+    btn.className = guardEnabled ? 'btn sec gtb-btn' : 'btn gold gtb-btn';
+  }
+
+  const guardBtn = document.getElementById('guardToggleBtn');
+  if (guardBtn) {
+    guardBtn.addEventListener('click', async () => {
+      const base = _base();
+      if (!base) return;
+      guardBtn.disabled = true;
+      try {
+        const r = await fetch(base + '/api/chat/guard_toggle', {
+          method: 'POST',
+          headers: _hdrs({'Content-Type': 'application/json'}),
+          body: JSON.stringify({enabled: !guardEnabled})
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) {
+          renderGuardUI(d.intruder_guard);
+          if (typeof toast === 'function') {
+            toast(d.intruder_guard ? 'تم تفعيل حماية رصد الدخيل في الشات.' : 'تم إيقاف رصد الدخيل مؤقتاً (وضع التجربة).');
+          }
+        }
+      } finally {
+        guardBtn.disabled = false;
+      }
+    });
+  }
+
+  const appleHubBtnEl = document.getElementById('appleHubBtn');
+  if (appleHubBtnEl) {
+    appleHubBtnEl.addEventListener('click', () => { syncServerLockStatus(); });
+  }
 
   setTimeout(checkStartupOrIdle, 180);
 })();
