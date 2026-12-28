@@ -2643,7 +2643,12 @@ function addMsg(role, who, text, save = true, imageUrl = null) {
   const whoCls = role === 'hera' ? ' class="hera-tag" dir="ltr"' : '';
   const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" alt="HERA.OS" onerror="this.src='${LOGO_SRC}'">` : '';
   const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="margin-right:auto;padding:2px 7px;font-size:11px">🔊</button>` : '';
-  div.innerHTML = `<div class="msg-head">${av}<span${whoCls}>${esc(displayWho)}</span>${playBtn}</div><div>${esc(text)}</div>`;
+  const linkifyEsc = (raw) => esc(raw).replace(/(https?:\/\/[^\s<]+)/g, (u) => {
+    const cleanU = u.replace(/[.,)،!؟\]]+$/, '');
+    const trail = u.slice(cleanU.length);
+    return `<a class="hera-link" href="${cleanU}" target="_blank" rel="noopener noreferrer">${cleanU}</a>${trail}`;
+  });
+  div.innerHTML = `<div class="msg-head">${av}<span${whoCls}>${esc(displayWho)}</span>${playBtn}</div><div>${linkifyEsc(text)}</div>`;
   const avImg = div.querySelector('.msg-head img');
   if (avImg) avImg.onclick = () => { if (typeof openLightbox === 'function') openLightbox(avImg.src, HERA_CHAT_LABEL); };
   const sb = div.querySelector('[data-say]');
@@ -3013,6 +3018,7 @@ async function sendMsg(customText = null, fromLive = false, fromWake = false) {
     }
     const reply = d.reply || 'لم يصل رد من الخادم.';
     const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
+    const _autoOpenedMedia = (typeof attachMediaAction === 'function') ? attachMediaAction(msgDiv, d) : false;
     if (window.HeraChibi) {
       const preview = String(reply || '').replace(/\s+/g, ' ').trim();
       const shortRep = preview.length > 70 ? preview.slice(0, 67) + '...' : preview;
@@ -3026,7 +3032,7 @@ async function sendMsg(customText = null, fromLive = false, fromWake = false) {
     }
     if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive && $('liveReplyBox')) $('liveReplyBox').textContent = reply;
-    await speakReply(reply, fromLive || fromWake);
+    if (!_autoOpenedMedia) await speakReply(reply, fromLive || fromWake);
   } catch (err) {
     wait.remove();
     if (window.HeraChibi) window.HeraChibi.setState('idle', { force: true, say: fromWake ? ('⚠️ تعذّر الرد' + ((err && err.message) ? ': ' + err.message : '')) : '', sayMs: 3400 });
@@ -3034,6 +3040,73 @@ async function sendMsg(customText = null, fromLive = false, fromWake = false) {
     addMsg('hera', HERA_CHAT_LABEL, `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
     if (fromLive) { if ($('liveReplyBox')) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.'; setLiveVisualState(null); }
   } finally { $('micOrSendBtn').disabled = false; if (!fromLive && !fromWake && !($('heraPinLock') && $('heraPinLock').classList.contains('active'))) $('msgInput').focus(); }
+}
+function attachMediaAction(msgDiv, data) {
+  if (!msgDiv || !data) return false;
+  const openUrl = String(data.open_url || '').trim();
+  const ytId = String(data.youtube_id || '').trim();
+  const label = String(data.open_label || (ytId ? 'يوتيوب' : 'الرابط')).trim();
+  const autoOpen = !!data.auto_open;
+  if (!openUrl && !ytId) return false;
+
+  const targetUrl = openUrl || `https://www.youtube.com/watch?v=${ytId}`;
+  const card = document.createElement('div');
+  card.className = 'hera-media-card';
+
+  const actions = document.createElement('div');
+  actions.className = 'hera-media-actions';
+
+  const openA = document.createElement('a');
+  openA.className = 'hera-media-btn';
+  openA.href = targetUrl;
+  openA.target = '_blank';
+  openA.rel = 'noopener noreferrer';
+  openA.textContent = ytId ? '▶️ فتح في يوتيوب' : `🔗 فتح ${label}`;
+  actions.appendChild(openA);
+
+  let frameWrap = null;
+  if (ytId) {
+    const inlineBtn = document.createElement('button');
+    inlineBtn.type = 'button';
+    inlineBtn.className = 'hera-media-btn sec';
+    inlineBtn.textContent = '🎬 تشغيل هنا';
+    const mountPlayer = (withAutoplay) => {
+      if (frameWrap) { frameWrap.remove(); frameWrap = null; inlineBtn.textContent = '🎬 تشغيل هنا'; return; }
+      frameWrap = document.createElement('iframe');
+      frameWrap.className = 'hera-yt-frame';
+      frameWrap.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      frameWrap.allowFullscreen = true;
+      frameWrap.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?rel=0${withAutoplay ? '&autoplay=1' : ''}`;
+      card.appendChild(frameWrap);
+      inlineBtn.textContent = '⏹ إخفاء المشغّل';
+      try { $('chatMessages').scrollTop = $('chatMessages').scrollHeight; } catch {}
+    };
+    inlineBtn.onclick = () => mountPlayer(true);
+    actions.appendChild(inlineBtn);
+    if (autoOpen) mountPlayer(false);
+  }
+
+  card.appendChild(actions);
+  msgDiv.appendChild(card);
+  try { $('chatMessages').scrollTop = $('chatMessages').scrollHeight; } catch {}
+
+  if (autoOpen && targetUrl) {
+    setTimeout(() => {
+      try {
+        const w = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        if (!w) {
+          const isAndroid = /Android/i.test(navigator.userAgent || '');
+          if (isAndroid) {
+            window.location.href = targetUrl;
+          }
+        }
+      } catch {
+        try { window.location.href = targetUrl; } catch {}
+      }
+    }, 450);
+    return !!ytId;
+  }
+  return false;
 }
 window.sendMsg = sendMsg;
 
@@ -6449,6 +6522,53 @@ if ("serviceWorker" in navigator) {
   background: rgba(215, 58, 73, .36);
   border: 1px solid rgba(245, 190, 66, .55);
   color: #ffe7b8;
+}
+.hera-link {
+  color: #f5be42;
+  text-decoration: underline;
+  word-break: break-all;
+}
+.hera-media-card {
+  margin-top: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(230, 162, 76, .35);
+  background: rgba(18, 9, 13, .82);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hera-media-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hera-media-btn {
+  flex: 1 1 130px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 162, 76, .45);
+  background: linear-gradient(135deg, rgba(168, 32, 48, .85), rgba(92, 18, 28, .9));
+  color: #fff3e0;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hera-media-btn.sec {
+  background: rgba(255, 255, 255, .06);
+  color: #f4d8a8;
+}
+.hera-yt-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
 }
 @keyframes hc-wake-pulse {
   0%,100% { transform: scale(1); box-shadow: 0 0 8px rgba(215, 58, 73, .45); }
