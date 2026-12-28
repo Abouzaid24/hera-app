@@ -6574,12 +6574,167 @@ if ("serviceWorker" in navigator) {
   0%,100% { transform: scale(1); box-shadow: 0 0 8px rgba(215, 58, 73, .45); }
   50% { transform: scale(1.12); box-shadow: 0 0 16px rgba(245, 190, 66, .85); }
 }
+/* === HERA CHIBI MAGIC & MISCHIEF 2.0 === */
+#hera-chibi-fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  overflow: hidden;
+}
+#hera-chibi-dock.hc-dancing .hc-img {
+  animation: hc-music-bob 0.55s ease-in-out infinite alternate;
+}
+@keyframes hc-music-bob {
+  0% { transform: translateY(0) rotate(-6deg) scale(1); }
+  100% { transform: translateY(-7px) rotate(6deg) scale(1.04); }
+}
+#hera-chibi-dock.hc-curious .hc-img {
+  transform: rotate(7deg) scale(1.04);
+  transition: transform .25s ease;
+}
+#hera-chibi-dock.hc-casting .hc-img {
+  filter: drop-shadow(0 0 14px rgba(220, 20, 60, .95)) drop-shadow(0 0 26px rgba(245, 190, 66, .65));
+  animation: hc-cast-float 0.8s ease-in-out infinite alternate;
+}
+@keyframes hc-cast-float {
+  0% { transform: translateY(0) scale(1.02); }
+  100% { transform: translateY(-9px) scale(1.07); }
+}
+#hera-chibi-dock.hc-portal-out {
+  transform: scale(0.15) rotate(180deg);
+  opacity: 0;
+  transition: transform .36s ease-in, opacity .36s ease-in;
+}
+#hera-chibi-dock.hc-portal-in {
+  animation: hc-portal-pop .42s cubic-bezier(.22, 1.25, .36, 1) forwards;
+}
+@keyframes hc-portal-pop {
+  0% { transform: scale(0.15) rotate(-140deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+#hera-chibi-dock.hc-peek {
+  transition: left .45s ease, top .45s ease, transform .35s ease;
+}
+.hc-fx-particle {
+  position: fixed;
+  pointer-events: none;
+  font-size: 18px;
+  font-weight: 700;
+  will-change: transform, opacity;
+  animation: hc-float-up 1.6s ease-out forwards;
+  text-shadow: 0 0 10px rgba(220, 20, 60, .8);
+}
+@keyframes hc-float-up {
+  0% { opacity: 0; transform: translate(0, 6px) scale(.6); }
+  20% { opacity: 1; transform: translate(var(--dx, 0px), -14px) scale(1.1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx, 0px) * 1.8), -56px) scale(.85); }
+}
+.hc-rune-circle {
+  position: fixed;
+  width: 136px;
+  height: 136px;
+  margin-left: -68px;
+  margin-top: -68px;
+  pointer-events: none;
+  opacity: 0;
+  animation: hc-rune-spin 2.6s ease-in-out forwards;
+  filter: drop-shadow(0 0 12px rgba(220, 20, 60, .95)) drop-shadow(0 0 22px rgba(245, 190, 66, .55));
+}
+@keyframes hc-rune-spin {
+  0% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  18% { opacity: 1; transform: scale(1.06) rotate(70deg); }
+  80% { opacity: .95; transform: scale(1) rotate(290deg); }
+  100% { opacity: 0; transform: scale(1.25) rotate(360deg); }
+}
+.hc-portal-rift {
+  position: fixed;
+  width: 78px;
+  height: 112px;
+  margin-left: -39px;
+  margin-top: -56px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #090306 28%, rgba(190, 18, 48, .92) 64%, rgba(245, 190, 66, .55) 85%, transparent 100%);
+  box-shadow: 0 0 24px rgba(220, 20, 60, .95), inset 0 0 16px rgba(245, 190, 66, .5);
+  animation: hc-rift-life .85s ease-in-out forwards;
+}
+@keyframes hc-rift-life {
+  0% { opacity: 0; transform: scaleY(.1) scaleX(.2); }
+  30% { opacity: 1; transform: scaleY(1.08) scaleX(1); }
+  75% { opacity: .9; transform: scaleY(1) scaleX(.95); }
+  100% { opacity: 0; transform: scaleY(.1) scaleX(.15); }
+}
+.hc-spectral-wolf {
+  position: fixed;
+  width: 118px;
+  height: 76px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 14px rgba(220, 20, 60, .95)) drop-shadow(0 0 26px rgba(255, 80, 110, .75));
+  transition: left 2.1s cubic-bezier(.35, .05, .25, 1), top 2.1s ease-in-out, opacity .45s ease;
+  opacity: 0;
+}
+.hc-spectral-wolf.running svg {
+  animation: hc-wolf-stride .34s ease-in-out infinite alternate;
+}
+@keyframes hc-wolf-stride {
+  0% { transform: translateY(0) rotate(-3deg) scaleX(var(--wdir, 1)); }
+  100% { transform: translateY(-7px) rotate(3deg) scaleX(var(--wdir, 1)); }
+}
+.hc-crimson-moon {
+  position: fixed;
+  width: 94px;
+  height: 94px;
+  margin-left: -47px;
+  margin-top: -47px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a95 0%, #c8102e 52%, #4a0514 88%, transparent 100%);
+  box-shadow: 0 0 36px rgba(220, 20, 60, .85), 0 0 70px rgba(180, 12, 42, .45);
+  animation: hc-moon-pulse 3.2s ease-in-out forwards;
+}
+@keyframes hc-moon-pulse {
+  0% { opacity: 0; transform: scale(.55); }
+  25% { opacity: .92; transform: scale(1.04); }
+  78% { opacity: .88; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+.hc-golden-spark {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 15%, #f5be42 55%, rgba(220, 20, 60, .6) 85%, transparent 100%);
+  box-shadow: 0 0 14px #f5be42, 0 0 26px rgba(220, 20, 60, .7);
+  transition: left .75s ease-in-out, top .75s ease-in-out, opacity .3s ease;
+}
+.hc-screen-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  border: 3px solid rgba(220, 20, 60, .75);
+  box-shadow: inset 0 0 55px rgba(220, 20, 60, .42), inset 0 0 20px rgba(245, 190, 66, .28);
+  animation: hc-flash-fade 1.1s ease-out forwards;
+}
+@keyframes hc-flash-fade {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.hc-ui-shake {
+  animation: hc-shake-el .45s ease-in-out 2;
+}
+@keyframes hc-shake-el {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px) rotate(-1deg); }
+  75% { transform: translateX(5px) rotate(1deg); }
+}
 </style>
 
 <div id="hera-chibi-dock" data-state="idle" aria-label="ميني أفاتار هيرا">
   <div class="hc-bubble" id="hcBubble"></div>
   <div class="hc-menu" id="hcMenu">
     <button type="button" class="hc-mbtn" data-hc-act="wake" id="hcWakeBtn" title="النداء الصوتي بكلمة هيرا">🎙️ نداء</button>
+    <button type="button" class="hc-mbtn" data-hc-act="magic" title="السحر القرمزي أو استدعاء الذئب الطيفي (Alt+M)">✨ سحر</button>
+    <button type="button" class="hc-mbtn" data-hc-act="mischief" title="حركة شغب عشوائية (Alt+N)">🎭 شغب</button>
     <button type="button" class="hc-mbtn" data-hc-act="drama" title="تشغيل مشهد الملل الآن">🥊 الملل</button>
     <button type="button" class="hc-mbtn" data-hc-act="size" title="تغيير الحجم">🔍 حجم</button>
     <button type="button" class="hc-mbtn" data-hc-act="auto" id="hcAutoBtn" title="تبديل الحركة التلقائية">🚶 تلقائي</button>
@@ -7354,11 +7509,482 @@ if ("serviceWorker" in navigator) {
     parseWakeCommand
   };
 
+  // === HERA CHIBI MAGIC, SPECTRAL WOLF, MISCHIEF 2.0 & DESKTOP/MOBILE ENGINE ===
+  let fxLayer = document.getElementById('hera-chibi-fx-layer');
+  if (!fxLayer) {
+    fxLayer = document.createElement('div');
+    fxLayer.id = 'hera-chibi-fx-layer';
+    document.body.appendChild(fxLayer);
+  }
+
+  function getDockCenter() {
+    const r = dock.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, r };
+  }
+
+  function spawnParticles(chars, x, y, count = 6, color = '#f5be42') {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'hc-fx-particle';
+      el.textContent = chars[i % chars.length];
+      el.style.left = (x + (Math.random() * 44 - 22)) + 'px';
+      el.style.top = (y + (Math.random() * 24 - 12)) + 'px';
+      el.style.color = color;
+      el.style.setProperty('--dx', Math.round(Math.random() * 54 - 27) + 'px');
+      el.style.animationDelay = (i * 0.08) + 's';
+      fxLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1800);
+    }
+  }
+
+  function flashScreenEdge() {
+    const f = document.createElement('div');
+    f.className = 'hc-screen-flash';
+    fxLayer.appendChild(f);
+    setTimeout(() => f.remove(), 1150);
+  }
+
+  function walkTo(targetL, targetT, durationMs, onDone) {
+    const cur = dock.getBoundingClientRect();
+    const p = clampPosition(targetL, targetT);
+    const goingLeft = p.left < cur.left;
+    dock.classList.toggle('flip-x', goingLeft);
+    dock.classList.add('roaming');
+    setState('walk', { fromDrama: true });
+    dock.style.left = p.left + 'px';
+    dock.style.top = p.top + 'px';
+    dock.style.bottom = 'auto';
+    prefs.left = p.left;
+    prefs.top = p.top;
+    const t = setTimeout(() => {
+      dock.classList.remove('roaming', 'flip-x');
+      savePrefs();
+      if (typeof onDone === 'function') onDone(p);
+    }, durationMs);
+    dramaTimers.push(t);
+  }
+
+  // 1) Crimson Rune Magic
+  function castCrimsonRune() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const { x, y } = getDockCenter();
+    dock.classList.add('hc-casting');
+    setState('focus_thinking', { fromDrama: true, say: '✨ ختم السحر القرمزي... فليتوهّج العرين!', sayMs: 2800 });
+
+    const rune = document.createElement('div');
+    rune.className = 'hc-rune-circle';
+    rune.style.left = x + 'px';
+    rune.style.top = (y + 18) + 'px';
+    rune.innerHTML = `<svg viewBox="0 0 120 120" width="136" height="136">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#dc143c" stroke-width="2.5" stroke-dasharray="8 4"/>
+      <circle cx="60" cy="60" r="42" fill="none" stroke="#f5be42" stroke-width="1.6"/>
+      <polygon points="60,12 102,84 18,84" fill="none" stroke="#dc143c" stroke-width="2"/>
+      <polygon points="60,108 18,36 102,36" fill="none" stroke="#f5be42" stroke-width="1.5" opacity="0.85"/>
+      <circle cx="60" cy="60" r="14" fill="rgba(220,20,60,0.22)" stroke="#ff6b81" stroke-width="1.5"/>
+    </svg>`;
+    fxLayer.appendChild(rune);
+    flashScreenEdge();
+    spawnParticles(['✦', '✧', '🔥', '❖'], x, y - 10, 9, '#ff5c77');
+
+    dramaTimers.push(setTimeout(() => {
+      rune.remove();
+      dock.classList.remove('hc-casting');
+      dramaRunning = false;
+      setState('idle', { force: true });
+    }, 2650));
+  }
+
+  // 2) Summon Crimson Spectral Wolf
+  function summonSpectralWolf() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const { x, y } = getDockCenter();
+    dock.classList.add('hc-casting');
+    setState('speaking', { fromDrama: true, say: '🐺 اظهر يا ذئبي الطيفي القرمزي!', sayMs: 3000 });
+    flashScreenEdge();
+    spawnParticles(['✦', '🐺', '✧'], x, y, 7, '#ff4d6d');
+
+    const goRight = x < window.innerWidth / 2;
+    const wolf = document.createElement('div');
+    wolf.className = 'hc-spectral-wolf running';
+    wolf.style.setProperty('--wdir', goRight ? '1' : '-1');
+    wolf.style.left = (goRight ? Math.max(8, x - 30) : Math.min(window.innerWidth - 120, x - 60)) + 'px';
+    wolf.style.top = Math.max(56, y - 24) + 'px';
+    wolf.innerHTML = `<svg viewBox="0 0 140 90" width="118" height="76">
+      <defs>
+        <linearGradient id="hcWolfGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff4d6d" stop-opacity="0.95"/>
+          <stop offset="55%" stop-color="#b80d2c" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#3a0410" stop-opacity="0.65"/>
+        </linearGradient>
+      </defs>
+      <path d="M18,52 Q5,40 16,30 Q26,38 38,38 L78,34 L94,20 L100,10 L106,22 L116,14 L114,28 L130,35 L118,44 L104,45 L96,56 L108,76 L98,78 L88,60 L54,60 L44,78 L34,76 L42,58 L26,64 Z" fill="url(#hcWolfGrad)" stroke="#f5be42" stroke-width="1.6"/>
+      <circle cx="111" cy="31" r="2.6" fill="#fff3b0"/>
+    </svg>`;
+    fxLayer.appendChild(wolf);
+
+    requestAnimationFrame(() => {
+      wolf.style.opacity = '0.96';
+      const endX = goRight ? window.innerWidth - 130 : 12;
+      const endY = Math.max(64, Math.min(window.innerHeight - 130, y + (Math.random() * 80 - 40)));
+      setTimeout(() => {
+        wolf.style.left = endX + 'px';
+        wolf.style.top = endY + 'px';
+      }, 60);
+    });
+
+    dramaTimers.push(setTimeout(() => {
+      const wr = wolf.getBoundingClientRect();
+      spawnParticles(['✦', '🍎', '✧'], wr.left + 55, wr.top + 35, 6, '#f5be42');
+      wolf.style.opacity = '0';
+      dock.classList.remove('hc-casting');
+    }, 2250));
+
+    dramaTimers.push(setTimeout(() => {
+      wolf.remove();
+      dramaRunning = false;
+      setState('idle', { force: true, say: 'حارس العرين الطيفي تفحّص المكان وعاد ✨', sayMs: 2400 });
+    }, 2750));
+  }
+
+  // 3) Spectral Portal Teleport
+  function portalHop() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const { x, y } = getDockCenter();
+    const rift1 = document.createElement('div');
+    rift1.className = 'hc-portal-rift';
+    rift1.style.left = x + 'px';
+    rift1.style.top = y + 'px';
+    fxLayer.appendChild(rift1);
+    setState('focus_thinking', { fromDrama: true, say: '🌀 اختصار عبر البوابة الطيفية...', sayMs: 1800 });
+    dock.classList.add('hc-portal-out');
+
+    const destL = (x < window.innerWidth / 2)
+      ? Math.max(16, window.innerWidth - 135)
+      : 16;
+    const destT = Math.max(70, Math.min(window.innerHeight - 180, Math.round(window.innerHeight * (0.25 + Math.random() * 0.45))));
+
+    dramaTimers.push(setTimeout(() => {
+      rift1.remove();
+      applyPos(destL, destT);
+      savePrefs();
+      const c2 = getDockCenter();
+      const rift2 = document.createElement('div');
+      rift2.className = 'hc-portal-rift';
+      rift2.style.left = c2.x + 'px';
+      rift2.style.top = c2.y + 'px';
+      fxLayer.appendChild(rift2);
+      dock.classList.remove('hc-portal-out');
+      dock.classList.add('hc-portal-in');
+      spawnParticles(['✦', '✧'], c2.x, c2.y, 6, '#ff5c77');
+      setTimeout(() => {
+        rift2.remove();
+        dock.classList.remove('hc-portal-in');
+        dramaRunning = false;
+        setState('idle', { force: true, say: 'ها أنا هنا! أسرع من المشي أليس كذلك؟ 🐺', sayMs: 2300 });
+      }, 650);
+    }, 450));
+  }
+
+  // 4) Crimson Moon Call
+  function crimsonMoonCall() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const { x, y } = getDockCenter();
+    const moon = document.createElement('div');
+    moon.className = 'hc-crimson-moon';
+    moon.style.left = x + 'px';
+    moon.style.top = Math.max(58, y - 36) + 'px';
+    fxLayer.appendChild(moon);
+    dock.classList.add('hc-casting');
+    setState('speaking', { fromDrama: true, say: '🌕 القمر القرمزي يلمع فوق العرين الليلة...', sayMs: 3000 });
+    spawnParticles(['✦', '🌕', '✧'], x, y - 24, 7, '#ff758f');
+    dramaTimers.push(setTimeout(() => {
+      moon.remove();
+      dock.classList.remove('hc-casting');
+      dramaRunning = false;
+      setState('idle', { force: true });
+    }, 3250));
+  }
+
+  // 5) Apple Heist (sneak to apple counter, steal an apple & flee)
+  function appleHeist() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const appleEl = document.getElementById('appleHubBtn');
+    const targetRect = appleEl ? appleEl.getBoundingClientRect() : { left: window.innerWidth / 2 - 40, top: 60 };
+    say('🍎 هسس... سأستعير تفاحة واحدة فقط من الخزانة!', 2300);
+    walkTo(targetRect.left, Math.max(54, targetRect.top + 18), 1900, () => {
+      if (appleEl) {
+        appleEl.classList.add('hc-ui-shake');
+        setTimeout(() => appleEl.classList.remove('hc-ui-shake'), 950);
+      }
+      const c = getDockCenter();
+      spawnParticles(['🍎', '✨', '🍎'], c.x, c.y - 12, 6, '#ff4d6d');
+      say('🍎 همم! لذيذة! لن يلاحظ زيدون نقص تفاحة واحدة...', 2600);
+      dramaTimers.push(setTimeout(() => {
+        const fleeL = (c.x < window.innerWidth / 2) ? window.innerWidth - 130 : 18;
+        const fleeT = Math.min(window.innerHeight - 170, Math.max(120, window.innerHeight * 0.55));
+        walkTo(fleeL, fleeT, 1700, () => {
+          dramaRunning = false;
+          setState('idle', { force: true });
+        });
+      }, 950));
+    });
+  }
+
+  // 6) Peek-a-boo behind screen edge
+  function peekABoo() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const { x, y } = getDockCenter();
+    const goRight = x >= window.innerWidth / 2;
+    const origL = prefs.left ?? x - 45;
+    dock.classList.add('hc-peek');
+    dock.style.left = (goRight ? window.innerWidth - 36 : -44) + 'px';
+    setState('listening', { fromDrama: true, say: '👀 أراقبك من خلف الحافة يا زيدون...', sayMs: 2600 });
+    dramaTimers.push(setTimeout(() => {
+      applyPos(origL, y - 45);
+      dock.classList.remove('hc-peek');
+      dramaRunning = false;
+      setState('poked', { force: true, lockMs: 1800, say: 'بوو! 🐺 هل أخفتك؟', sayMs: 2100 });
+    }, 2800));
+  }
+
+  // 7) Chase Golden Spark
+  function chaseGoldenSpark() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const spark = document.createElement('div');
+    spark.className = 'hc-golden-spark';
+    const sx1 = Math.max(30, Math.min(window.innerWidth - 60, Math.round(window.innerWidth * (0.2 + Math.random() * 0.6))));
+    const sy1 = Math.max(90, Math.min(window.innerHeight - 190, Math.round(window.innerHeight * (0.25 + Math.random() * 0.45))));
+    spark.style.left = sx1 + 'px';
+    spark.style.top = sy1 + 'px';
+    fxLayer.appendChild(spark);
+    say('✨ شرارة ذهبية! لا تهربي مني!', 2200);
+    walkTo(sx1 - 36, sy1 - 30, 1650, () => {
+      spawnParticles(['✦', '⭐', '✨'], sx1, sy1, 7, '#f5be42');
+      spark.remove();
+      dramaRunning = false;
+      setState('poked', { force: true, lockMs: 1800, say: 'أمسكتُ بها! لا شيء يفلت من ذئبة العرين ✨', sayMs: 2400 });
+    });
+  }
+
+  // 8) Shake Input Box for attention
+  function nudgeInputBox() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const inp = document.getElementById('msgInput');
+    const r = inp ? inp.getBoundingClientRect() : { left: 40, top: window.innerHeight - 90 };
+    walkTo(Math.max(16, r.left + 10), Math.max(60, r.top - 95), 1600, () => {
+      if (inp && inp.parentElement) {
+        inp.parentElement.classList.add('hc-ui-shake');
+        setTimeout(() => inp.parentElement.classList.remove('hc-ui-shake'), 950);
+      }
+      setState('punch_icon', { fromDrama: true, say: '💬 هيي! صندوق الكتابة ينتظرك يا زيدون!', sayMs: 2500 });
+      dramaTimers.push(setTimeout(() => {
+        dramaRunning = false;
+        setState('idle', { force: true });
+      }, 2400));
+    });
+  }
+
+  // 9) Music Dance mode
+  let danceTimer = null;
+  function danceMusic(ms = 12000) {
+    if (prefs.hidden) return;
+    clearTimeout(danceTimer);
+    dock.classList.add('hc-dancing');
+    const { x, y } = getDockCenter();
+    spawnParticles(['♪', '♫', '🎵'], x, y - 16, 6, '#f5be42');
+    say('🎶 إيقاع جميل! استمع واسترخِ يا زيدون', 2600);
+    const noteLoop = setInterval(() => {
+      if (!dock.classList.contains('hc-dancing')) { clearInterval(noteLoop); return; }
+      const c = getDockCenter();
+      spawnParticles(['♪', '♫'], c.x, c.y - 18, 2, '#f5be42');
+    }, 1800);
+    danceTimer = setTimeout(() => {
+      dock.classList.remove('hc-dancing');
+      clearInterval(noteLoop);
+    }, ms);
+  }
+
+  // Unified Magic & Mischief dispatchers
+  const MAGIC_POOL = [castCrimsonRune, summonSpectralWolf, portalHop, crimsonMoonCall];
+  const MISCHIEF_POOL = [appleHeist, peekABoo, chaseGoldenSpark, nudgeInputBox, playBoredomDrama];
+  let magicIdx = 0, mischiefIdx = 0;
+
+  function castMagic() {
+    const fn = MAGIC_POOL[magicIdx % MAGIC_POOL.length];
+    magicIdx++;
+    fn();
+  }
+  function doMischief() {
+    const fn = MISCHIEF_POOL[mischiefIdx % MISCHIEF_POOL.length];
+    mischiefIdx++;
+    fn();
+  }
+
+  // Wire new menu buttons
+  if (menu) {
+    menu.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-hc-act]');
+      if (!btn) return;
+      const act = btn.dataset.hcAct;
+      if (act === 'magic') {
+        dock.classList.remove('menu-open');
+        markActivity(false);
+        castMagic();
+      } else if (act === 'mischief') {
+        dock.classList.remove('menu-open');
+        markActivity(false);
+        doMischief();
+      }
+    });
+  }
+
+  // 10) Shake-to-Dizzy during fast drag (Touch + Laptop Mouse)
+  let lastDragX = 0, lastDragT = 0, shakeScore = 0;
+  window.addEventListener('pointermove', (e) => {
+    if (!dock.classList.contains('dragging')) { shakeScore = 0; return; }
+    const now = Date.now();
+    const dt = Math.max(16, now - lastDragT);
+    const speed = Math.abs(e.clientX - lastDragX) / dt;
+    if (speed > 1.85) shakeScore++;
+    else shakeScore = Math.max(0, shakeScore - 0.35);
+    lastDragX = e.clientX;
+    lastDragT = now;
+    if (shakeScore >= 7) {
+      shakeScore = 0;
+      const { x, y } = getDockCenter();
+      spawnParticles(['💫', '⭐'], x, y - 16, 5, '#f5be42');
+      setState('dizzy', { force: true, lockMs: 3200, say: '💫 توقّف عن هزّي يا زيدون! الغرفة تدور!', sayMs: 2800 });
+    }
+  }, { passive: true });
+
+  // 11) Rapid Multi-Tap Annoyance (4 taps in 2.4s)
+  let rapidTaps = 0, rapidTapTimer = null;
+  stage.addEventListener('pointerup', (e) => {
+    if (e.target === gear || (menu && menu.contains(e.target))) return;
+    if (moved) { rapidTaps = 0; return; }
+    rapidTaps++;
+    clearTimeout(rapidTapTimer);
+    rapidTapTimer = setTimeout(() => { rapidTaps = 0; }, 2400);
+    if (rapidTaps >= 4) {
+      rapidTaps = 0;
+      const { x, y } = getDockCenter();
+      spawnParticles(['💢', '🔥'], x, y - 14, 5, '#ff4d6d');
+      setState('punch_icon', { force: true, lockMs: 2600, say: '💢 قلتُ كفى نقراً! سأستدعي الذئب الطيفي عليك!', sayMs: 2800 });
+    }
+  });
+
+  // 12) Curiosity while typing in msgInput
+  const msgInpEl = document.getElementById('msgInput');
+  let curiousTimer = null;
+  if (msgInpEl) {
+    msgInpEl.addEventListener('input', () => {
+      if (prefs.hidden || dramaRunning) return;
+      dock.classList.add('hc-curious');
+      clearTimeout(curiousTimer);
+      curiousTimer = setTimeout(() => dock.classList.remove('hc-curious'), 1400);
+    });
+  }
+
+  // 13) Laptop / Desktop Mouse Hover Curiosity & Keyboard Shortcuts (Alt+M / Alt+N)
+  let hoverTimer = null;
+  stage.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse' || prefs.hidden || dramaRunning) return;
+    dock.classList.add('hc-curious');
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => {
+      if (!dramaRunning && curState === 'idle') {
+        say('🖱️ هل تراقبني بمؤشّر الماوس يا زيدون؟', 2200);
+      }
+    }, 2600);
+  });
+  stage.addEventListener('pointerleave', () => {
+    dock.classList.remove('hc-curious');
+    clearTimeout(hoverTimer);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const k = String(e.key || '').toLowerCase();
+      if (k === 'm') { e.preventDefault(); markActivity(false); castMagic(); }
+      else if (k === 'n') { e.preventDefault(); markActivity(false); doMischief(); }
+    }
+  });
+
+  // Keep inside viewport on laptop window resize
+  window.addEventListener('resize', () => {
+    if (typeof prefs.left === 'number' && typeof prefs.top === 'number') {
+      applyPos(prefs.left, prefs.top);
+    }
+  });
+
+  // 14) Auto-trigger Music Dance when YouTube mini-player appears
+  const chatBoxEl = document.getElementById('chatMessages');
+  if (chatBoxEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && (n.classList.contains('hera-media-card') || n.querySelector?.('.hera-yt-frame, .hera-media-card'))) {
+            danceMusic(14000);
+            return;
+          }
+        }
+      }
+    }).observe(chatBoxEl, { childList: true, subtree: true });
+  }
+
+  // 15) Autonomous Night Drowsiness + Spontaneous Magic/Mischief loop
+  let lastAutoShowAt = Date.now();
+  setInterval(() => {
+    if (prefs.hidden || !prefs.auto || dramaRunning || curState !== 'idle') return;
+    if (Date.now() < lockUntil) return;
+    const now = Date.now();
+    const idleSec = (now - lastActivity) / 1000;
+    const hr = new Date().getHours();
+
+    // Late night (00:00 - 04:59): gentle Zzz / coffee care
+    if ((hr >= 0 && hr < 5) && idleSec >= 55 && (now - lastAutoShowAt) > 75000) {
+      lastAutoShowAt = now;
+      const { x, y } = getDockCenter();
+      spawnParticles(['Z', 'z', '☕'], x + 12, y - 20, 4, '#f5be42');
+      setState('sleep', { force: true, lockMs: 12000, say: '🌙 السهر طال يا زيدون... هل تحتاج قهوة أم استراحة؟', sayMs: 3600 });
+      return;
+    }
+
+    // Spontaneous magic or mischief when idle between 55s and 90s
+    if (idleSec >= 58 && idleSec < 92 && (now - lastAutoShowAt) > 65000) {
+      lastAutoShowAt = now;
+      if (Math.random() < 0.5) castMagic();
+      else doMischief();
+    }
+  }, 6000);
+
   window.HeraChibi = {
     setState,
     say,
     playBoredomDrama,
     toggleWake,
+    castMagic,
+    doMischief,
+    summonSpectralWolf,
+    castCrimsonRune,
+    portalHop,
+    danceMusic,
     onLiveState(modeName) {
       markActivity(false);
       if (modeName === 'listening') setState('listening', { force: true, lockMs: 60000 });
