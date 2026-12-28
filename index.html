@@ -2028,9 +2028,11 @@ async function speakReply(text, forcePlay = false) {
     heraAudioUrl = URL.createObjectURL(blob);
     heraAudio.src = heraAudioUrl;
     await heraAudio.play();
+    return true;
   } catch (e) {
     if (!listening) setLiveVisualState(null);
     toast('تعذّر تشغيل صوت ElevenLabs — اضغط 🔊 على الرسالة لإعادة المحاولة.');
+    return false;
   }
 }
 
@@ -2960,7 +2962,7 @@ async function pollImageJob(base, jobId, msgDiv, caption = '') {
   statusEl.textContent = '⚠️ استغرق رسم الصورة وقتاً أطول من المعتاد، جرّب مجدداً.';
 }
 
-async function sendMsg(customText = null, fromLive = false) {
+async function sendMsg(customText = null, fromLive = false, fromWake = false) {
   const text = (customText !== null ? customText : $('msgInput').value).trim();
   const attach = (customText === null) ? pendingAttach : null;
   if (!text && !attach) return;
@@ -3011,7 +3013,11 @@ async function sendMsg(customText = null, fromLive = false) {
     }
     const reply = d.reply || 'لم يصل رد من الخادم.';
     const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
-    if (window.HeraChibi) window.HeraChibi.setState('speaking', { lockMs: 3600 });
+    if (window.HeraChibi) {
+      const preview = String(reply || '').replace(/\s+/g, ' ').trim();
+      const shortRep = preview.length > 70 ? preview.slice(0, 67) + '...' : preview;
+      window.HeraChibi.setState('speaking', { lockMs: 4200, say: fromWake ? shortRep : '', sayMs: 5200 });
+    }
     if (d.book_card && window.renderChatBookCard) window.renderChatBookCard(msgDiv, d.book_card);
     if ('active_book' in d && window.setActiveBookBanner) window.setActiveBookBanner(d.active_book);
     if (d.image) {
@@ -3020,15 +3026,16 @@ async function sendMsg(customText = null, fromLive = false) {
     }
     if (d.image_job_id) pollImageJob(base, d.image_job_id, msgDiv, reply);
     if (fromLive && $('liveReplyBox')) $('liveReplyBox').textContent = reply;
-    speakReply(reply, fromLive);
+    await speakReply(reply, fromLive || fromWake);
   } catch (err) {
     wait.remove();
-    if (window.HeraChibi) window.HeraChibi.setState('idle');
+    if (window.HeraChibi) window.HeraChibi.setState('idle', { force: true, say: fromWake ? ('⚠️ تعذّر الرد' + ((err && err.message) ? ': ' + err.message : '')) : '', sayMs: 3400 });
     const detail = (err && err.message) ? ` (${err.message})` : '';
     addMsg('hera', HERA_CHAT_LABEL, `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
     if (fromLive) { if ($('liveReplyBox')) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.'; setLiveVisualState(null); }
-  } finally { $('micOrSendBtn').disabled = false; if (!fromLive && !($('heraPinLock') && $('heraPinLock').classList.contains('active'))) $('msgInput').focus(); }
+  } finally { $('micOrSendBtn').disabled = false; if (!fromLive && !fromWake && !($('heraPinLock') && $('heraPinLock').classList.contains('active'))) $('msgInput').focus(); }
 }
+window.sendMsg = sendMsg;
 
 let recognition = null, listening = false;
 let voiceRec = null, voiceStream = null, voiceChunks = [], voiceCancel = false;
@@ -6812,6 +6819,7 @@ if ("serviceWorker" in navigator) {
     restartTimer: null,
     rec: null,
     suspended: false,
+    busy: false,
     lastCmd: '',
     lastCmdAt: 0,
     consecErrors: 0
@@ -6889,6 +6897,7 @@ if ("serviceWorker" in navigator) {
 
   function isMicBusyElsewhere() {
     if (document.hidden) return true;
+    if (wake.busy) return true;
     try { if (typeof listening !== 'undefined' && listening) return true; } catch {}
     try { if (typeof voiceStream !== 'undefined' && voiceStream) return true; } catch {}
     try { if (typeof heraAudio !== 'undefined' && heraAudio && !heraAudio.paused && !heraAudio.ended) return true; } catch {}
@@ -6911,10 +6920,37 @@ if ("serviceWorker" in navigator) {
     markActivity(false);
     wake.armed = true;
     updateWakeUI();
+    unlockHeraAudio();
     playWakeChime('wake');
     setState('listening', { force: true, lockMs: 9500, say: 'نعم يا زيدون؟ تكلّم...', sayMs: 3600 });
     clearTimeout(wake.armedTimer);
     wake.armedTimer = setTimeout(() => disarmWake(false), 9000);
+  }
+
+  function unlockHeraAudio() {
+    try {
+      if (typeof heraAudio === 'undefined' || !heraAudio) return;
+      if (!heraAudio.paused && !heraAudio.ended) return;
+      const silentWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      heraAudio.muted = true;
+      heraAudio.src = silentWav;
+      const p = heraAudio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          try { heraAudio.pause(); heraAudio.currentTime = 0; } catch {}
+          heraAudio.muted = false;
+        }).catch(() => { heraAudio.muted = false; });
+      } else {
+        heraAudio.muted = false;
+      }
+    } catch {}
+  }
+
+  function finishWakeBusy() {
+    wake.busy = false;
+    if (wake.enabled && !isMicBusyElsewhere()) {
+      suspendWake(false);
+    }
   }
 
   function dispatchWakeCommand(cmdText) {
@@ -6927,26 +6963,54 @@ if ("serviceWorker" in navigator) {
 
     disarmWake(true);
     markActivity(false);
+
+    const pinEl = document.getElementById('heraPinLock');
+    if (pinEl && pinEl.classList.contains('active')) {
+      say('🔒 افتح قفل الشاشة أولاً يا زيدون', 2800);
+      return;
+    }
+
     playWakeChime('send');
     say('فهمت: ' + clean, 2400);
-    setState('focus_thinking', { force: true, lockMs: 25000 });
+    setState('focus_thinking', { force: true, lockMs: 30000 });
 
-    // Pause wake recognition briefly while request & audio reply run
+    // Hold wake listener suspended until full chat + TTS finishes (prevents Android audio-focus clash)
+    wake.busy = true;
     suspendWake(true);
-    setTimeout(() => {
-      if (wake.enabled && !isMicBusyElsewhere()) suspendWake(false);
-    }, 3200);
+    const safetyTimer = setTimeout(() => { finishWakeBusy(); }, 35000);
 
     try {
       const liveView = document.getElementById('view-live');
+      const chatView = document.getElementById('view-chat');
       const inLive = !!(liveView && liveView.classList.contains('active'));
-      if (typeof sendMsg === 'function') {
-        sendMsg(clean, inLive);
+      if (!inLive && chatView && !chatView.classList.contains('active') && typeof switchView === 'function') {
+        switchView('chat');
+      }
+      const fn = (typeof window.sendMsg === 'function') ? window.sendMsg : (typeof sendMsg === 'function' ? sendMsg : null);
+      if (fn) {
+        Promise.resolve(fn(clean, inLive, true))
+          .catch((err) => {
+            const m = (err && err.message) ? err.message : 'خطأ غير متوقع';
+            say('⚠️ تعذّر التنفيذ: ' + m, 3400);
+            setState('idle', { force: true });
+          })
+          .finally(() => {
+            clearTimeout(safetyTimer);
+            finishWakeBusy();
+          });
       } else {
+        clearTimeout(safetyTimer);
         const inp = document.getElementById('msgInput');
         if (inp) inp.value = clean;
+        say('⚠️ تعذّر الوصول لدالة الإرسال', 2800);
+        finishWakeBusy();
       }
-    } catch {}
+    } catch (err) {
+      clearTimeout(safetyTimer);
+      const m = (err && err.message) ? err.message : 'خطأ في الإرسال';
+      say('⚠️ ' + m, 3000);
+      finishWakeBusy();
+    }
   }
 
   function stopWakeRec() {
@@ -7090,6 +7154,7 @@ if ("serviceWorker" in navigator) {
   function disableWake(silent = false) {
     wake.enabled = false;
     wake.suspended = false;
+    wake.busy = false;
     disarmWake(true);
     stopWakeRec();
     updateWakeUI();
