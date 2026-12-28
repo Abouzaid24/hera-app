@@ -6666,16 +6666,20 @@ if ("serviceWorker" in navigator) {
 }
 .hc-spectral-wolf {
   position: fixed;
-  width: 124px;
-  height: 92px;
+  width: 120px;
+  height: 88px;
   pointer-events: none;
   filter: drop-shadow(0 0 12px rgba(220, 20, 60, .92)) drop-shadow(0 0 24px rgba(255, 80, 110, .65));
-  transition: left 1.75s cubic-bezier(.32, .08, .24, 1), top 1.75s ease-in-out, opacity .4s ease;
+  transition: left 2.9s cubic-bezier(.25, .46, .45, .94), top 2.9s ease-in-out, opacity .45s ease;
   opacity: 0;
+}
+.hc-spectral-wolf img,
+.hc-spectral-wolf svg {
+  transform: scaleX(var(--wdir, 1));
 }
 .hc-spectral-wolf.running img,
 .hc-spectral-wolf.running svg {
-  animation: hc-wolf-stride .3s ease-in-out infinite alternate;
+  animation: hc-wolf-stride .4s ease-in-out infinite alternate;
 }
 #hera-chibi-dock.hc-perched .hc-img {
   animation: hc-perch-sway 2.2s ease-in-out infinite alternate;
@@ -7650,72 +7654,87 @@ if ("serviceWorker" in navigator) {
     const goRight = x < window.innerWidth / 2;
 
     dock.classList.add('hc-casting');
-    setState('speaking', { fromDrama: true, say: '🐺 اظهر يا ذئبي الطيفي القرمزي!', sayMs: 2200 });
+    setState('speaking', { fromDrama: true, say: '🐺 اظهر يا ذئبي الطيفي القرمزي!', sayMs: 2000 });
     flashScreenEdge();
     spawnParticles(['✦', '🐺', '✧'], x, y, 7, '#ff4d6d');
 
     if (chaseMode) {
-      // Mode A: Wolf spawns behind her, then playfully chases Hera across the screen!
-      const startL = goRight ? Math.max(4, x - 105) : Math.min(window.innerWidth - 128, x + 20);
-      const startT = Math.max(56, y - 28);
+      // Mode A: Wolf appears behind her -> Hera runs FIRST -> Wolf chases behind her slowly!
+      const startL = goRight ? Math.max(4, x - 96) : Math.min(window.innerWidth - 124, x + 18);
+      const startT = Math.max(58, y - 24);
       const wolf = createSpectralWolfEl(startL, startT, goRight, 'spectral_wolf_chase.png');
+      wolf.classList.remove('running');
       requestAnimationFrame(() => { wolf.style.opacity = '0.96'; });
 
-      dramaTimers.push(setTimeout(() => {
-        dock.classList.remove('hc-casting');
-        const destL = goRight ? Math.max(16, window.innerWidth - 125) : 14;
-        const destT = Math.max(76, Math.min(window.innerHeight - 175, y - 35));
-        say('هيي!! أنا من استدعيتُك لا تطاردني!! 🐺💨', 2400);
-        spawnParticles(['💨', '🐾', '✦'], x, y, 6, '#f5be42');
-        walkTo(destL, destT, 1750, () => {
-          setState('poked', { fromDrama: true, say: 'أوف... ذئب مشاكس مثلي تماماً! 😤✨', sayMs: 2500 });
-        });
-        setTimeout(() => {
-          wolf.style.left = (goRight ? Math.max(8, destL - 86) : Math.min(window.innerWidth - 128, destL + 78)) + 'px';
-          wolf.style.top = Math.max(56, destT + 4) + 'px';
-        }, 120);
-      }, 950));
+      const destL = goRight ? Math.max(125, window.innerWidth - 112) : 12;
+      const destT = Math.max(76, Math.min(window.innerHeight - 175, y - 30));
 
+      // 1) هيرا تهرب أولاً وتأخذ مسافة واضحة أمامه
       dramaTimers.push(setTimeout(() => {
+        if (!dramaRunning) return;
+        dock.classList.remove('hc-casting');
+        say('هيي!! أنا من استدعيتُك لا تطاردني!! 🐺💨', 2600);
+        spawnParticles(['💨', '✦'], x, y, 5, '#f5be42');
+        walkTo(destL, destT, 2250, () => {
+          setState('poked', { fromDrama: true, say: 'أوف... ذئب مشاكس مثلي تماماً! 😤✨', sayMs: 2600 });
+        });
+      }, 850));
+
+      // 2) بعد 700ms من هروب هيرا، يبدأ الذئب بملاحقتها خلفها ببطء واضح
+      dramaTimers.push(setTimeout(() => {
+        if (!dramaRunning) return;
+        wolf.classList.add('running');
+        const trailL = goRight
+          ? Math.max(8, destL - 122)
+          : Math.min(window.innerWidth - 126, destL + 98);
+        wolf.style.left = trailL + 'px';
+        wolf.style.top = Math.max(58, destT + 6) + 'px';
+        spawnParticles(['🐾', '🔥'], startL + 50, startT + 40, 4, '#ff4d6d');
+      }, 1550));
+
+      // 3) يصل الذئب خلفها، يتوقف ثم يتلاشى بشرارات
+      dramaTimers.push(setTimeout(() => {
+        wolf.classList.remove('running');
         const wr = wolf.getBoundingClientRect();
         spawnParticles(['✦', '🐾', '✧'], wr.left + 55, wr.top + 40, 6, '#ff4d6d');
         wolf.style.opacity = '0';
-      }, 2950));
+      }, 4500));
 
       dramaTimers.push(setTimeout(() => {
         wolf.remove();
         dramaRunning = false;
         setState('idle', { force: true });
-      }, 3450));
+      }, 5000));
       return;
     }
 
-    // Mode B: Wolf leaps across the den on patrol
-    const startL = goRight ? Math.max(8, x - 28) : Math.min(window.innerWidth - 126, x - 64);
-    const startT = Math.max(56, y - 26);
+    // Mode B: Ruby-collar wolf glides across the den at a smooth readable pace
+    const startL = goRight ? Math.max(8, x - 28) : Math.min(window.innerWidth - 124, x - 64);
+    const startT = Math.max(58, y - 24);
     const wolf = createSpectralWolfEl(startL, startT, goRight, 'spectral_wolf.png');
     requestAnimationFrame(() => {
       wolf.style.opacity = '0.96';
-      const endX = goRight ? window.innerWidth - 134 : 10;
+      const endX = goRight ? window.innerWidth - 130 : 10;
       const endY = Math.max(64, Math.min(window.innerHeight - 135, y + (Math.random() * 80 - 40)));
       setTimeout(() => {
         wolf.style.left = endX + 'px';
         wolf.style.top = endY + 'px';
-      }, 80);
+      }, 180);
     });
 
     dramaTimers.push(setTimeout(() => {
+      wolf.classList.remove('running');
       const wr = wolf.getBoundingClientRect();
       spawnParticles(['✦', '🍎', '✧'], wr.left + 55, wr.top + 38, 6, '#f5be42');
       wolf.style.opacity = '0';
       dock.classList.remove('hc-casting');
-    }, 2050));
+    }, 3050));
 
     dramaTimers.push(setTimeout(() => {
       wolf.remove();
       dramaRunning = false;
       setState('idle', { force: true, say: 'حارس العرين الطيفي تفحّص المكان وعاد ✨', sayMs: 2400 });
-    }, 2550));
+    }, 3550));
   }
 
   // 3) Spectral Portal Teleport
