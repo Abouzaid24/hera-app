@@ -1983,6 +1983,7 @@ function setLiveVisualState(modeName) {
   else if (modeName === 'thinking') st.textContent = 'الحالة: تفكّر وتجهّز ردّها...';
   else if (modeName === 'speaking') st.textContent = 'الحالة: هيرا تتحدّث الآن...';
   else st.textContent = 'مساحة هادئة للتفاعل الصوتي المباشر مع هيرا';
+  if (window.HeraChibi && typeof window.HeraChibi.onLiveState === 'function') window.HeraChibi.onLiveState(modeName);
 }
 heraAudio.addEventListener('playing', () => {
   setLiveVisualState('speaking');
@@ -2991,6 +2992,7 @@ async function sendMsg(customText = null, fromLive = false) {
   }
 
   const wait = addMsg('hera', HERA_CHAT_LABEL, waitLabel, false);
+  if (window.HeraChibi) window.HeraChibi.setState('focus_thinking', { lockMs: 25000 });
   if (fromLive) { if ($('liveReplyBox')) $('liveReplyBox').textContent = 'هيرا ' + waitLabel; setLiveVisualState('thinking'); }
   try {
     const r = await fetch(base + '/chat', {
@@ -3009,6 +3011,7 @@ async function sendMsg(customText = null, fromLive = false) {
     }
     const reply = d.reply || 'لم يصل رد من الخادم.';
     const msgDiv = addMsg('hera', HERA_CHAT_LABEL, reply, true, null);
+    if (window.HeraChibi) window.HeraChibi.setState('speaking', { lockMs: 3600 });
     if (d.book_card && window.renderChatBookCard) window.renderChatBookCard(msgDiv, d.book_card);
     if ('active_book' in d && window.setActiveBookBanner) window.setActiveBookBanner(d.active_book);
     if (d.image) {
@@ -3020,6 +3023,7 @@ async function sendMsg(customText = null, fromLive = false) {
     speakReply(reply, fromLive);
   } catch (err) {
     wait.remove();
+    if (window.HeraChibi) window.HeraChibi.setState('idle');
     const detail = (err && err.message) ? ` (${err.message})` : '';
     addMsg('hera', HERA_CHAT_LABEL, `تعذّر الاتصال بالسيرفر${detail}، جرّب مجدداً بعد لحظات.`, false);
     if (fromLive) { if ($('liveReplyBox')) $('liveReplyBox').textContent = 'تعذّر الاتصال بالسيرفر.'; setLiveVisualState(null); }
@@ -6226,5 +6230,548 @@ if ("serviceWorker" in navigator) {
   setTimeout(() => { window.loadDenBooks(); }, 1400);
 })();
 </script>
+
+<!-- HERA INDEPENDENT CHIBI MINI-AVATAR START -->
+<style id="hera-chibi-css">
+#hera-chibi-dock {
+  position: fixed;
+  left: 14px;
+  bottom: 84px;
+  z-index: 860;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  transition: left .55s ease, top .55s ease;
+}
+#hera-chibi-dock.dragging {
+  transition: none !important;
+  cursor: grabbing;
+}
+#hera-chibi-dock.roaming {
+  transition: left 2.4s linear, top .4s ease !important;
+}
+#hera-chibi-dock.hidden-mode {
+  display: none !important;
+}
+.hc-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: rgba(24, 12, 16, .92);
+  color: #f8ead6;
+  border: 1px solid rgba(230, 162, 76, .45);
+  border-radius: 12px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+}
+.hc-bubble.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.hc-stage {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  cursor: grab;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#hera-chibi-dock.size-lg .hc-stage {
+  width: 124px;
+  height: 124px;
+}
+.hc-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5));
+  transform-origin: bottom center;
+}
+#hera-chibi-dock.flip-x .hc-img {
+  transform: scaleX(-1);
+}
+.hc-gear {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(230, 162, 76, .45);
+  background: rgba(22, 12, 16, .82);
+  color: #e6a24c;
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: .55;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.hc-gear:hover, #hera-chibi-dock.menu-open .hc-gear {
+  opacity: 1;
+  transform: scale(1.08);
+}
+.hc-menu {
+  position: absolute;
+  top: -36px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(20, 10, 14, .95);
+  border: 1px solid rgba(230, 162, 76, .4);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+  z-index: 5;
+}
+#hera-chibi-dock.menu-open .hc-menu {
+  display: flex;
+}
+.hc-mbtn {
+  border: none;
+  background: rgba(230, 162, 76, .14);
+  color: #f8ead6;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hc-mbtn:active { transform: scale(.94); }
+#hera-chibi-pill {
+  position: fixed;
+  left: 10px;
+  bottom: 84px;
+  z-index: 860;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: rgba(24, 12, 16, .92);
+  border: 1px solid rgba(215, 58, 73, .65);
+  color: #f8ead6;
+  font-size: 11.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+#hera-chibi-pill img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+#hera-chibi-pill.show {
+  display: inline-flex;
+}
+
+/* Per-state micro-animations */
+@keyframes hc-breathe { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-2.5px) scale(1.01)} }
+@keyframes hc-listen { 0%,100%{transform:rotate(-2deg) scale(1.02)} 50%{transform:rotate(2.5deg) scale(1.03)} }
+@keyframes hc-think { 0%,100%{transform:translateY(0);filter:drop-shadow(0 0 8px rgba(245,190,66,.72))} 50%{transform:translateY(-3px);filter:drop-shadow(0 0 14px rgba(255,212,92,.95))} }
+@keyframes hc-speak { 0%,100%{transform:scale(1) translateY(0)} 50%{transform:scale(1.04) translateY(-2px)} }
+@keyframes hc-poked { 0%{transform:scale(1)} 30%{transform:scale(1.12,.92) translateY(-7px)} 65%{transform:scale(.96,1.04) translateY(0)} 100%{transform:scale(1)} }
+@keyframes hc-sleep { 0%,100%{transform:scale(1)} 50%{transform:scale(1.02,.98)} }
+@keyframes hc-walk { 0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-5px) rotate(2deg)} }
+@keyframes hc-bored { 0%,100%{transform:translateY(0)} 50%{transform:translateY(1.5px) rotate(-1.5deg)} }
+@keyframes hc-punch { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-9px) rotate(-5deg)} 50%{transform:translateX(3px)} 75%{transform:translateX(-10px) rotate(-6deg)} }
+@keyframes hc-bonk { 0%{transform:scale(1)} 20%{transform:scale(1.16,.80) translateY(4px)} 45%{transform:translateX(-5px) scale(.97,1.03)} 70%{transform:translateX(5px)} 100%{transform:scale(1)} }
+@keyframes hc-dizzy { 0%,100%{transform:rotate(-7deg) translateX(-3px)} 50%{transform:rotate(7deg) translateX(3px)} }
+@keyframes hc-faint { 0%,100%{transform:scale(1)} 50%{transform:scale(1.015,.985)} }
+
+#hera-chibi-dock[data-state="idle"] .hc-img { animation: hc-breathe 3.2s ease-in-out infinite; }
+#hera-chibi-dock[data-state="listening"] .hc-img { animation: hc-listen 1.6s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(220, 48, 72, .65)); }
+#hera-chibi-dock[data-state="focus_thinking"] .hc-img { animation: hc-think 2.1s ease-in-out infinite; }
+#hera-chibi-dock[data-state="speaking"] .hc-img { animation: hc-speak .48s ease-in-out infinite; filter: drop-shadow(0 0 9px rgba(230, 162, 76, .55)); }
+#hera-chibi-dock[data-state="poked"] .hc-img { animation: hc-poked .42s ease-out 1; }
+#hera-chibi-dock[data-state="sleep"] .hc-img { animation: hc-sleep 4.6s ease-in-out infinite; opacity: .92; }
+#hera-chibi-dock[data-state="walk"] .hc-img { animation: hc-walk .42s ease-in-out infinite; }
+#hera-chibi-dock[data-state="bored"] .hc-img { animation: hc-bored 2.6s ease-in-out infinite; }
+#hera-chibi-dock[data-state="punch_icon"] .hc-img { animation: hc-punch .55s ease-in-out infinite; }
+#hera-chibi-dock[data-state="bonked"] .hc-img { animation: hc-bonk .65s ease-out 1; }
+#hera-chibi-dock[data-state="dizzy"] .hc-img { animation: hc-dizzy .75s ease-in-out infinite; }
+#hera-chibi-dock[data-state="fainted"] .hc-img { animation: hc-faint 3.4s ease-in-out infinite; }
+</style>
+
+<div id="hera-chibi-dock" data-state="idle" aria-label="ميني أفاتار هيرا">
+  <div class="hc-bubble" id="hcBubble"></div>
+  <div class="hc-menu" id="hcMenu">
+    <button type="button" class="hc-mbtn" data-hc-act="drama" title="تشغيل مشهد الملل الآن">🥊 الملل</button>
+    <button type="button" class="hc-mbtn" data-hc-act="size" title="تغيير الحجم">🔍 حجم</button>
+    <button type="button" class="hc-mbtn" data-hc-act="auto" id="hcAutoBtn" title="تبديل الحركة التلقائية">🚶 تلقائي</button>
+    <button type="button" class="hc-mbtn" data-hc-act="hide" title="تصغير الميني أفاتار">✕</button>
+  </div>
+  <div class="hc-stage" id="hcStage">
+    <img class="hc-img" id="hcImg" src="./assets/chibi/idle.png" alt="هيرا" draggable="false" />
+    <button type="button" class="hc-gear" id="hcGear" title="خيارات هيرا">⋯</button>
+  </div>
+</div>
+
+<button type="button" id="hera-chibi-pill" title="إظهار ميني أفاتار هيرا">
+  <img src="./assets/chibi/idle.png" alt="هيرا" />
+  <span>هيرا</span>
+</button>
+
+<script id="hera-chibi-js">
+(function () {
+  if (window.HeraChibi) return;
+  const dock = document.getElementById('hera-chibi-dock');
+  const stage = document.getElementById('hcStage');
+  const img = document.getElementById('hcImg');
+  const bubble = document.getElementById('hcBubble');
+  const gear = document.getElementById('hcGear');
+  const menu = document.getElementById('hcMenu');
+  const autoBtn = document.getElementById('hcAutoBtn');
+  const pill = document.getElementById('hera-chibi-pill');
+  if (!dock || !stage || !img) return;
+
+  const STATES = [
+    'idle', 'listening', 'focus_thinking', 'speaking', 'poked', 'sleep',
+    'walk', 'bored', 'punch_icon', 'bonked', 'dizzy', 'fainted'
+  ];
+  const SPRITE_URL = (s) => `./assets/chibi/${s}.png`;
+  // Preload all 12 frames silently
+  STATES.forEach(s => { const i = new Image(); i.src = SPRITE_URL(s); });
+
+  const LS_KEY = 'hera_chibi_prefs_v1';
+  let prefs = { hidden: false, large: false, auto: true, left: null, top: null };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch {}
+  const savePrefs = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(prefs)); } catch {} };
+
+  let curState = 'idle';
+  let lockUntil = 0;
+  let lastActivity = Date.now();
+  let dramaTimers = [];
+  let bubbleTimer = null;
+  let dramaRunning = false;
+  let roamedThisIdle = false;
+
+  const POKE_LINES = [
+    'كفى نقراً يا زيدون!',
+    'أذناي حسّاستان، انتبه!',
+    'نعم؟ هل لديك مهمة لي أم تتسلّى؟',
+    'همف... لا تستفز الذئبة!'
+  ];
+  const WAKE_LINES = [
+    'آخ! استيقظتُ يا زيدون... ماذا فاتني؟',
+    'هاه؟! الأيقونة هي التي بدأت!',
+    'كنتُ أستجمع طاقتي فقط، لم أُغمَ عليّ!'
+  ];
+
+  function say(text, ms = 2600) {
+    if (!bubble || !text) return;
+    clearTimeout(bubbleTimer);
+    bubble.textContent = text;
+    bubble.classList.add('show');
+    bubbleTimer = setTimeout(() => bubble.classList.remove('show'), ms);
+  }
+
+  function clearDrama() {
+    dramaTimers.forEach(clearTimeout);
+    dramaTimers = [];
+    dramaRunning = false;
+    dock.classList.remove('roaming', 'flip-x');
+  }
+
+  function clampPosition(left, top) {
+    const w = dock.offsetWidth || 100;
+    const h = dock.offsetHeight || 100;
+    const maxL = Math.max(8, window.innerWidth - w - 8);
+    const maxT = Math.max(48, window.innerHeight - h - 12);
+    return {
+      left: Math.min(Math.max(8, left), maxL),
+      top: Math.min(Math.max(48, top), maxT)
+    };
+  }
+
+  function applyPos(left, top) {
+    const p = clampPosition(left, top);
+    dock.style.left = p.left + 'px';
+    dock.style.top = p.top + 'px';
+    dock.style.bottom = 'auto';
+    prefs.left = p.left;
+    prefs.top = p.top;
+  }
+
+  function applyPrefs() {
+    dock.classList.toggle('hidden-mode', !!prefs.hidden);
+    pill.classList.toggle('show', !!prefs.hidden);
+    dock.classList.toggle('size-lg', !!prefs.large);
+    if (autoBtn) autoBtn.textContent = prefs.auto ? '🚶 تلقائي' : '⏸️ ساكنة';
+    if (typeof prefs.left === 'number' && typeof prefs.top === 'number') {
+      applyPos(prefs.left, prefs.top);
+    }
+  }
+
+  function setState(state, opts = {}) {
+    if (!STATES.includes(state)) state = 'idle';
+    const now = Date.now();
+    if (!opts.force && now < lockUntil && state === 'idle') return;
+    if (opts.cancelDrama !== false && !opts.fromDrama) clearDrama();
+
+    curState = state;
+    dock.dataset.state = state;
+    img.src = SPRITE_URL(state);
+
+    if (opts.lockMs) {
+      lockUntil = now + opts.lockMs;
+      if (state === 'speaking' || state === 'poked') {
+        const expected = lockUntil;
+        setTimeout(() => {
+          if (lockUntil === expected && curState === state) {
+            lockUntil = 0;
+            setState('idle', { force: true });
+          }
+        }, opts.lockMs + 40);
+      }
+    } else if (state === 'idle') {
+      lockUntil = 0;
+    }
+
+    if (opts.say) say(opts.say, opts.sayMs || 2600);
+  }
+
+  function markActivity(soft = true) {
+    lastActivity = Date.now();
+    roamedThisIdle = false;
+    if (!soft && dramaRunning) {
+      clearDrama();
+      setState('idle', { force: true });
+    }
+  }
+
+  function playBoredomDrama() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    lockUntil = 0;
+
+    // 1) الملل والضجر
+    setState('bored', { fromDrama: true, say: 'هممم... الهدوء طال يا زيدون...', sayMs: 3200 });
+
+    // 2) تبدأ بلكم الأيقونات
+    dramaTimers.push(setTimeout(() => {
+      if (!dramaRunning) return;
+      setState('punch_icon', { fromDrama: true, say: 'سأفرّغ ضجري في هذه الأيقونة! 🥊', sayMs: 2600 });
+    }, 4200));
+
+    // 3) تسقط الأيقونة على رأسها
+    dramaTimers.push(setTimeout(() => {
+      if (!dramaRunning) return;
+      setState('bonked', { fromDrama: true, say: 'آآآخ!! سقطت على رأسي!', sayMs: 1400 });
+    }, 7000));
+
+    // 4) تصاب بالدوار
+    dramaTimers.push(setTimeout(() => {
+      if (!dramaRunning) return;
+      setState('dizzy', { fromDrama: true, say: 'أرى نجوماً تدور في العرين...', sayMs: 3000 });
+    }, 8400));
+
+    // 5) يغمى عليها
+    dramaTimers.push(setTimeout(() => {
+      if (!dramaRunning) return;
+      setState('fainted', { fromDrama: true, say: 'أُغمي على الذئبة... 💫', sayMs: 3500 });
+    }, 11600));
+
+    // 6) بعد دقيقتين من الإغماء تتحول لنوم هادئ
+    dramaTimers.push(setTimeout(() => {
+      if (!dramaRunning) return;
+      dramaRunning = false;
+      setState('sleep', { force: true });
+    }, 130000));
+  }
+
+  function doShortRoam() {
+    if (prefs.hidden || dramaRunning || curState !== 'idle') return;
+    const rect = dock.getBoundingClientRect();
+    const curL = rect.left;
+    const curT = rect.top;
+    const dir = (curL < window.innerWidth / 2) ? 1 : -1;
+    const dist = Math.min(110, Math.max(55, window.innerWidth * 0.16));
+    const target = clampPosition(curL + dir * dist, curT);
+
+    dramaRunning = true;
+    dock.classList.toggle('flip-x', dir < 0);
+    dock.classList.add('roaming');
+    setState('walk', { fromDrama: true });
+    dock.style.left = target.left + 'px';
+    dock.style.top = target.top + 'px';
+    dock.style.bottom = 'auto';
+    prefs.left = target.left;
+    prefs.top = target.top;
+
+    dramaTimers.push(setTimeout(() => {
+      dock.classList.remove('roaming', 'flip-x');
+      dramaRunning = false;
+      savePrefs();
+      if (curState === 'walk') setState('idle', { force: true });
+    }, 2450));
+  }
+
+  // Independent idle loop (NOT linked to mouse cursor)
+  setInterval(() => {
+    if (prefs.hidden || !prefs.auto || dramaRunning) return;
+    if (Date.now() < lockUntil) return;
+    if (curState !== 'idle') return;
+    const idleSec = (Date.now() - lastActivity) / 1000;
+    if (idleSec >= 95) {
+      playBoredomDrama();
+    } else if (idleSec >= 42 && !roamedThisIdle) {
+      roamedThisIdle = true;
+      doShortRoam();
+    }
+  }, 4000);
+
+  // Free drag (touch + mouse) & tap reaction
+  let dragging = false, moved = false;
+  let startX = 0, startY = 0, origL = 0, origT = 0;
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target === gear || menu.contains(e.target)) return;
+    dragging = true;
+    moved = false;
+    const rect = dock.getBoundingClientRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    origL = rect.left;
+    origT = rect.top;
+    dock.classList.add('dragging');
+    dock.classList.remove('menu-open');
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      moved = true;
+      clearDrama();
+      setState('walk', { force: true });
+    }
+    if (moved) {
+      applyPos(origL + dx, origT + dy);
+    }
+  });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    dock.classList.remove('dragging');
+    try { stage.releasePointerCapture(e.pointerId); } catch {}
+    markActivity(false);
+    if (moved) {
+      savePrefs();
+      setState('idle', { force: true });
+    } else {
+      const wasDown = (curState === 'fainted' || curState === 'dizzy' || curState === 'sleep' || curState === 'bonked');
+      const pool = wasDown ? WAKE_LINES : POKE_LINES;
+      const line = pool[Math.floor(Math.random() * pool.length)];
+      setState('poked', { force: true, lockMs: 2100, say: line, sayMs: 2400 });
+    }
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  // Mini menu controls
+  gear.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dock.classList.toggle('menu-open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!dock.contains(e.target)) dock.classList.remove('menu-open');
+  });
+  menu.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-hc-act]');
+    if (!btn) return;
+    e.stopPropagation();
+    const act = btn.dataset.hcAct;
+    dock.classList.remove('menu-open');
+    if (act === 'drama') {
+      playBoredomDrama();
+    } else if (act === 'size') {
+      prefs.large = !prefs.large;
+      savePrefs();
+      applyPrefs();
+    } else if (act === 'auto') {
+      prefs.auto = !prefs.auto;
+      savePrefs();
+      applyPrefs();
+      say(prefs.auto ? 'فعّلتُ التجول التلقائي 🐺' : 'سأبقى هادئة في مكاني', 2000);
+    } else if (act === 'hide') {
+      clearDrama();
+      prefs.hidden = true;
+      savePrefs();
+      applyPrefs();
+    }
+  });
+
+  pill.addEventListener('click', () => {
+    prefs.hidden = false;
+    savePrefs();
+    applyPrefs();
+    markActivity(false);
+    setState('poked', { force: true, lockMs: 1800, say: 'عدتُ إليك يا زيدون!', sayMs: 2000 });
+  });
+
+  // React gently when user starts typing a message
+  let typingTimer = null;
+  document.addEventListener('input', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag !== 'TEXTAREA' && tag !== 'INPUT') return;
+    markActivity(false);
+    if (Date.now() >= lockUntil) {
+      setState('listening', { force: true });
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => {
+        if (curState === 'listening' && Date.now() >= lockUntil) {
+          setState('idle', { force: true });
+        }
+      }, 2800);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (typeof prefs.left === 'number' && typeof prefs.top === 'number') {
+      applyPos(prefs.left, prefs.top);
+    }
+  });
+
+  applyPrefs();
+
+  window.HeraChibi = {
+    setState,
+    say,
+    playBoredomDrama,
+    onLiveState(modeName) {
+      markActivity(false);
+      if (modeName === 'listening') setState('listening', { force: true, lockMs: 60000 });
+      else if (modeName === 'thinking') setState('focus_thinking', { force: true, lockMs: 30000 });
+      else if (modeName === 'speaking') setState('speaking', { force: true, lockMs: 60000 });
+      else setState('idle', { force: true });
+    }
+  };
+})();
+</script>
+<!-- HERA INDEPENDENT CHIBI MINI-AVATAR END -->
+
 </body>
 </html>

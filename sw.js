@@ -1,4 +1,4 @@
-const CACHE_NAME = "hera-pwa-v29";
+const CACHE_NAME = "hera-pwa-v30";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,19 @@ const CORE_ASSETS = [
   "./assets/icon-maskable-512.png",
   "./assets/den_bg.jpg",
   "./assets/logo_wm.png",
-  "./assets/lock_hera.jpg"
+  "./assets/lock_hera.jpg",
+  "./assets/chibi/idle.png",
+  "./assets/chibi/listening.png",
+  "./assets/chibi/focus_thinking.png",
+  "./assets/chibi/speaking.png",
+  "./assets/chibi/poked.png",
+  "./assets/chibi/sleep.png",
+  "./assets/chibi/walk.png",
+  "./assets/chibi/bored.png",
+  "./assets/chibi/punch_icon.png",
+  "./assets/chibi/bonked.png",
+  "./assets/chibi/dizzy.png",
+  "./assets/chibi/fainted.png"
 ];
 
 self.addEventListener("install", (event) => {
