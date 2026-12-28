@@ -6409,11 +6409,50 @@ if ("serviceWorker" in navigator) {
 #hera-chibi-dock[data-state="bonked"] .hc-img { animation: hc-bonk .65s ease-out 1; }
 #hera-chibi-dock[data-state="dizzy"] .hc-img { animation: hc-dizzy .75s ease-in-out infinite; }
 #hera-chibi-dock[data-state="fainted"] .hc-img { animation: hc-faint 3.4s ease-in-out infinite; }
+.hc-wake-badge {
+  position: absolute;
+  bottom: 2px;
+  left: -4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(230, 162, 76, .55);
+  background: rgba(24, 12, 16, .92);
+  color: #f8ead6;
+  font-size: 11px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(215, 58, 73, .55);
+  z-index: 4;
+}
+#hera-chibi-dock.wake-on .hc-wake-badge {
+  display: flex;
+  animation: hc-wake-pulse 2.2s ease-in-out infinite;
+}
+#hera-chibi-dock.wake-armed .hc-wake-badge {
+  display: flex;
+  border-color: #f5be42;
+  background: rgba(215, 58, 73, .95);
+  box-shadow: 0 0 16px rgba(245, 190, 66, .95);
+  animation: hc-wake-pulse .75s ease-in-out infinite;
+}
+.hc-mbtn.wake-active {
+  background: rgba(215, 58, 73, .36);
+  border: 1px solid rgba(245, 190, 66, .55);
+  color: #ffe7b8;
+}
+@keyframes hc-wake-pulse {
+  0%,100% { transform: scale(1); box-shadow: 0 0 8px rgba(215, 58, 73, .45); }
+  50% { transform: scale(1.12); box-shadow: 0 0 16px rgba(245, 190, 66, .85); }
+}
 </style>
 
 <div id="hera-chibi-dock" data-state="idle" aria-label="ميني أفاتار هيرا">
   <div class="hc-bubble" id="hcBubble"></div>
   <div class="hc-menu" id="hcMenu">
+    <button type="button" class="hc-mbtn" data-hc-act="wake" id="hcWakeBtn" title="النداء الصوتي بكلمة هيرا">🎙️ نداء</button>
     <button type="button" class="hc-mbtn" data-hc-act="drama" title="تشغيل مشهد الملل الآن">🥊 الملل</button>
     <button type="button" class="hc-mbtn" data-hc-act="size" title="تغيير الحجم">🔍 حجم</button>
     <button type="button" class="hc-mbtn" data-hc-act="auto" id="hcAutoBtn" title="تبديل الحركة التلقائية">🚶 تلقائي</button>
@@ -6421,6 +6460,7 @@ if ("serviceWorker" in navigator) {
   </div>
   <div class="hc-stage" id="hcStage">
     <img class="hc-img" id="hcImg" src="./assets/chibi/idle.png" alt="هيرا" draggable="false" />
+    <button type="button" class="hc-wake-badge" id="hcWakeBadge" title="وضع النداء بكلمة هيرا (اضغط للإيقاف)">🎙️</button>
     <button type="button" class="hc-gear" id="hcGear" title="خيارات هيرا">⋯</button>
   </div>
 </div>
@@ -6705,7 +6745,9 @@ if ("serviceWorker" in navigator) {
     e.stopPropagation();
     const act = btn.dataset.hcAct;
     dock.classList.remove('menu-open');
-    if (act === 'drama') {
+    if (act === 'wake') {
+      if (window.HeraWake) window.HeraWake.toggle();
+    } else if (act === 'drama') {
       playBoredomDrama();
     } else if (act === 'size') {
       prefs.large = !prefs.large;
@@ -6757,10 +6799,381 @@ if ("serviceWorker" in navigator) {
 
   applyPrefs();
 
+  /* ===== Wake-Word Engine ("هيرا" / "يا هيرا" / "Hera") ===== */
+  const wakeBtn = document.getElementById('hcWakeBtn');
+  const wakeBadge = document.getElementById('hcWakeBadge');
+  const SR_CTOR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const wake = {
+    enabled: false,
+    running: false,
+    armed: false,
+    armedTimer: null,
+    restartTimer: null,
+    rec: null,
+    suspended: false,
+    lastCmd: '',
+    lastCmdAt: 0,
+    consecErrors: 0
+  };
+
+  function playWakeChime(kind = 'wake') {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      const notes = kind === 'send' ? [660, 880] : [523.25, 783.99];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.17);
+      });
+      setTimeout(() => { try { ctx.close(); } catch {} }, 450);
+    } catch {}
+  }
+
+  function normalizeWakeText(str) {
+    return String(str || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // Matches: هيرا / يا هيرا / هيرة / هيراء / Hera / Hey Hera
+  const WAKE_RE = /(?:^|[\s،,.\-!?؟])(?:(?:يا|هاي|هي|اهلا|مرحبا|hey|hi|ok|okay)\s+)?(هيرا+|هيره|هيراء|hera|heira|hira)(?=$|[\s،,.\-!?؟])|(?:^|[\s،,.\-!?؟])يا\s+(حيره|خيره|ايرا)(?=$|[\s،,.\-!?؟])/i;
+
+  function parseWakeCommand(rawText) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return null;
+    const norm = normalizeWakeText(raw);
+    const m = WAKE_RE.exec(norm);
+    if (!m) return null;
+    // Extract everything after the matched wake word in normalized/raw form
+    const afterNorm = norm.slice(m.index + m[0].length).replace(/^[\s،,.\-:!?؟]+/, '').trim();
+    // Try to preserve original Arabic spelling (like ة/أ) by locating same word count from end
+    if (!afterNorm) return { triggered: true, cmd: '' };
+    const afterWords = afterNorm.split(/\s+/).length;
+    const rawClean = raw.replace(/[،,.\-:!?؟]+$/g, '').trim();
+    const rawWords = rawClean.split(/\s+/);
+    const preserved = rawWords.length >= afterWords
+      ? rawWords.slice(rawWords.length - afterWords).join(' ').replace(/^[\s،,.\-:!?؟]+/, '').trim()
+      : afterNorm;
+    return { triggered: true, cmd: preserved || afterNorm };
+  }
+
+  function updateWakeUI() {
+    dock.classList.toggle('wake-on', wake.enabled);
+    dock.classList.toggle('wake-armed', wake.enabled && wake.armed);
+    if (wakeBtn) {
+      wakeBtn.classList.toggle('wake-active', wake.enabled);
+      wakeBtn.textContent = wake.enabled ? '🎙️ نداء: يعمل' : '🎙️ نداء هيرا';
+    }
+    if (wakeBadge) {
+      wakeBadge.title = wake.armed
+        ? 'هيرا تستمع لأمرك الآن...'
+        : 'وضع النداء بكلمة «هيرا» مفعّل (اضغط للإيقاف)';
+    }
+  }
+
+  function isMicBusyElsewhere() {
+    if (document.hidden) return true;
+    try { if (typeof listening !== 'undefined' && listening) return true; } catch {}
+    try { if (typeof voiceStream !== 'undefined' && voiceStream) return true; } catch {}
+    try { if (typeof heraAudio !== 'undefined' && heraAudio && !heraAudio.paused && !heraAudio.ended) return true; } catch {}
+    return false;
+  }
+
+  function disarmWake(silent = false) {
+    clearTimeout(wake.armedTimer);
+    wake.armedTimer = null;
+    const wasArmed = wake.armed;
+    wake.armed = false;
+    updateWakeUI();
+    if (wasArmed && curState === 'listening') {
+      setState('idle', { force: true });
+      if (!silent) say('سأنتظر نداءك القادم 🐺', 1800);
+    }
+  }
+
+  function armForCommand() {
+    markActivity(false);
+    wake.armed = true;
+    updateWakeUI();
+    playWakeChime('wake');
+    setState('listening', { force: true, lockMs: 9500, say: 'نعم يا زيدون؟ تكلّم...', sayMs: 3600 });
+    clearTimeout(wake.armedTimer);
+    wake.armedTimer = setTimeout(() => disarmWake(false), 9000);
+  }
+
+  function dispatchWakeCommand(cmdText) {
+    const clean = String(cmdText || '').replace(/^[\s،,.\-:!?؟]+/, '').trim();
+    if (clean.length < 2) return;
+    const now = Date.now();
+    if (clean === wake.lastCmd && (now - wake.lastCmdAt) < 3000) return;
+    wake.lastCmd = clean;
+    wake.lastCmdAt = now;
+
+    disarmWake(true);
+    markActivity(false);
+    playWakeChime('send');
+    say('فهمت: ' + clean, 2400);
+    setState('focus_thinking', { force: true, lockMs: 25000 });
+
+    // Pause wake recognition briefly while request & audio reply run
+    suspendWake(true);
+    setTimeout(() => {
+      if (wake.enabled && !isMicBusyElsewhere()) suspendWake(false);
+    }, 3200);
+
+    try {
+      const liveView = document.getElementById('view-live');
+      const inLive = !!(liveView && liveView.classList.contains('active'));
+      if (typeof sendMsg === 'function') {
+        sendMsg(clean, inLive);
+      } else {
+        const inp = document.getElementById('msgInput');
+        if (inp) inp.value = clean;
+      }
+    } catch {}
+  }
+
+  function stopWakeRec() {
+    clearTimeout(wake.restartTimer);
+    wake.restartTimer = null;
+    if (wake.rec) {
+      const r = wake.rec;
+      wake.rec = null;
+      try { r.onend = null; r.onerror = null; r.onresult = null; r.abort(); } catch {}
+    }
+    wake.running = false;
+  }
+
+  function scheduleWakeRestart(delay = 450) {
+    clearTimeout(wake.restartTimer);
+    if (!wake.enabled || wake.suspended) return;
+    wake.restartTimer = setTimeout(() => {
+      if (!wake.enabled || wake.suspended || wake.running) return;
+      if (isMicBusyElsewhere()) {
+        scheduleWakeRestart(900);
+        return;
+      }
+      startWakeRec();
+    }, delay);
+  }
+
+  function startWakeRec() {
+    if (!SR_CTOR || !wake.enabled || wake.suspended || wake.running) return;
+    if (isMicBusyElsewhere()) { scheduleWakeRestart(800); return; }
+
+    const r = new SR_CTOR();
+    r.lang = 'ar-SA';
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 2;
+    wake.rec = r;
+
+    r.onstart = () => {
+      wake.running = true;
+      wake.consecErrors = 0;
+    };
+
+    r.onresult = (ev) => {
+      if (!wake.enabled || wake.suspended || isMicBusyElsewhere()) return;
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        const transcript = (res[0] && res[0].transcript) ? String(res[0].transcript).trim() : '';
+        if (!transcript) continue;
+
+        if (!res.isFinal) {
+          // Instant ear-perk visual feedback as soon as "هيرا" is heard
+          if (!wake.armed && parseWakeCommand(transcript)) {
+            markActivity(false);
+            if (curState !== 'listening') setState('listening', { force: true, lockMs: 4000 });
+          }
+          continue;
+        }
+
+        // Check all alternatives for best wake match
+        let parsed = parseWakeCommand(transcript);
+        if (!parsed && res.length > 1) {
+          for (let a = 1; a < res.length; a++) {
+            const alt = res[a] && res[a].transcript;
+            if (alt) { parsed = parseWakeCommand(alt); if (parsed) break; }
+          }
+        }
+
+        if (parsed && parsed.triggered) {
+          if (parsed.cmd && parsed.cmd.length >= 2) {
+            dispatchWakeCommand(parsed.cmd);
+          } else {
+            armForCommand();
+          }
+          return;
+        }
+
+        if (wake.armed) {
+          dispatchWakeCommand(transcript);
+          return;
+        }
+      }
+    };
+
+    r.onerror = (ev) => {
+      const code = (ev && ev.error) || '';
+      wake.running = false;
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        disableWake(true);
+        const msg = 'يلزم السماح بصلاحية الميكروفون لتفعيل نداء هيرا.';
+        if (typeof toast === 'function') toast(msg);
+        say(msg, 3200);
+        return;
+      }
+      wake.consecErrors += 1;
+    };
+
+    r.onend = () => {
+      wake.running = false;
+      if (wake.rec === r) wake.rec = null;
+      if (wake.enabled && !wake.suspended) {
+        const backoff = wake.consecErrors > 3 ? 1600 : 420;
+        scheduleWakeRestart(backoff);
+      }
+    };
+
+    try {
+      r.start();
+    } catch {
+      wake.running = false;
+      scheduleWakeRestart(900);
+    }
+  }
+
+  function suspendWake(flag) {
+    wake.suspended = !!flag;
+    if (wake.suspended) {
+      stopWakeRec();
+    } else if (wake.enabled) {
+      scheduleWakeRestart(650);
+    }
+  }
+
+  function enableWake() {
+    if (!SR_CTOR) {
+      const msg = 'المتصفح الحالي لا يدعم الاستماع المستمر (جرّب Chrome أو Edge).';
+      if (typeof toast === 'function') toast(msg);
+      say(msg, 3200);
+      return false;
+    }
+    wake.enabled = true;
+    wake.suspended = false;
+    wake.consecErrors = 0;
+    updateWakeUI();
+    playWakeChime('wake');
+    say('أذناي منصتتان... نادِني «هيرا» متى شئت! 🎙️', 3200);
+    if (typeof toast === 'function') toast('🎙️ تم تفعيل نداء هيرا — قل: «هيرا» ثم أمرك');
+    startWakeRec();
+    return true;
+  }
+
+  function disableWake(silent = false) {
+    wake.enabled = false;
+    wake.suspended = false;
+    disarmWake(true);
+    stopWakeRec();
+    updateWakeUI();
+    if (!silent) {
+      say('أوقفتُ الاستماع التلقائي.', 2000);
+      if (typeof toast === 'function') toast('🔇 تم إيقاف وضع النداء التلقائي');
+    }
+  }
+
+  function toggleWake() {
+    if (wake.enabled) disableWake(false);
+    else enableWake();
+  }
+
+  if (wakeBadge) {
+    wakeBadge.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleWake();
+    });
+  }
+
+  // Pause wake listener automatically while Hera is speaking (prevents self-triggering)
+  try {
+    if (typeof heraAudio !== 'undefined' && heraAudio) {
+      ['play', 'playing'].forEach(ev => {
+        heraAudio.addEventListener(ev, () => {
+          if (wake.enabled) suspendWake(true);
+        });
+      });
+      ['ended', 'pause', 'error'].forEach(ev => {
+        heraAudio.addEventListener(ev, () => {
+          if (wake.enabled) {
+            setTimeout(() => {
+              if (wake.enabled && !isMicBusyElsewhere()) suspendWake(false);
+            }, 750);
+          }
+        });
+      });
+    }
+  } catch {}
+
+  // Pause wake listener when user taps manual mic or switches tabs
+  ['micOrSendBtn', 'liveStartBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', () => {
+      if (wake.enabled) {
+        suspendWake(true);
+        setTimeout(() => {
+          if (wake.enabled && !isMicBusyElsewhere()) suspendWake(false);
+        }, 2500);
+      }
+    }, true);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!wake.enabled) return;
+    if (document.hidden) suspendWake(true);
+    else suspendWake(false);
+  });
+
+  // Safety watchdog to resume wake listener after manual voice recording finishes
+  setInterval(() => {
+    if (!wake.enabled) return;
+    if (wake.suspended && !isMicBusyElsewhere()) {
+      suspendWake(false);
+    } else if (!wake.suspended && !wake.running && !isMicBusyElsewhere()) {
+      startWakeRec();
+    }
+  }, 3000);
+
+  window.HeraWake = {
+    enable: enableWake,
+    disable: () => disableWake(false),
+    toggle: toggleWake,
+    isEnabled: () => wake.enabled,
+    parseWakeCommand
+  };
+
   window.HeraChibi = {
     setState,
     say,
     playBoredomDrama,
+    toggleWake,
     onLiveState(modeName) {
       markActivity(false);
       if (modeName === 'listening') setState('listening', { force: true, lockMs: 60000 });
