@@ -6666,15 +6666,23 @@ if ("serviceWorker" in navigator) {
 }
 .hc-spectral-wolf {
   position: fixed;
-  width: 118px;
-  height: 76px;
+  width: 124px;
+  height: 92px;
   pointer-events: none;
-  filter: drop-shadow(0 0 14px rgba(220, 20, 60, .95)) drop-shadow(0 0 26px rgba(255, 80, 110, .75));
-  transition: left 2.1s cubic-bezier(.35, .05, .25, 1), top 2.1s ease-in-out, opacity .45s ease;
+  filter: drop-shadow(0 0 12px rgba(220, 20, 60, .92)) drop-shadow(0 0 24px rgba(255, 80, 110, .65));
+  transition: left 1.75s cubic-bezier(.32, .08, .24, 1), top 1.75s ease-in-out, opacity .4s ease;
   opacity: 0;
 }
+.hc-spectral-wolf.running img,
 .hc-spectral-wolf.running svg {
-  animation: hc-wolf-stride .34s ease-in-out infinite alternate;
+  animation: hc-wolf-stride .3s ease-in-out infinite alternate;
+}
+#hera-chibi-dock.hc-perched .hc-img {
+  animation: hc-perch-sway 2.2s ease-in-out infinite alternate;
+}
+@keyframes hc-perch-sway {
+  0% { transform: translateY(0) rotate(-2.5deg); }
+  100% { transform: translateY(-3px) rotate(2.5deg); }
 }
 @keyframes hc-wolf-stride {
   0% { transform: translateY(0) rotate(-3deg) scaleX(var(--wdir, 1)); }
@@ -6802,7 +6810,13 @@ if ("serviceWorker" in navigator) {
     if (!bubble || !text) return;
     clearTimeout(bubbleTimer);
     bubble.textContent = text;
+    bubble.style.marginLeft = '0px';
     bubble.classList.add('show');
+    requestAnimationFrame(() => {
+      const br = bubble.getBoundingClientRect();
+      if (br.left < 8) bubble.style.marginLeft = Math.round(8 - br.left) + 'px';
+      else if (br.right > window.innerWidth - 8) bubble.style.marginLeft = Math.round(window.innerWidth - 8 - br.right) + 'px';
+    });
     bubbleTimer = setTimeout(() => bubble.classList.remove('show'), ms);
   }
 
@@ -6810,7 +6824,7 @@ if ("serviceWorker" in navigator) {
     dramaTimers.forEach(clearTimeout);
     dramaTimers = [];
     dramaRunning = false;
-    dock.classList.remove('roaming', 'flip-x');
+    dock.classList.remove('roaming', 'flip-x', 'hc-casting', 'hc-perched', 'hc-peek');
   }
 
   function clampPosition(left, top) {
@@ -7564,7 +7578,7 @@ if ("serviceWorker" in navigator) {
     dramaTimers.push(t);
   }
 
-  // 1) Crimson Rune Magic
+  // 1) Crimson Rune Magic (8-pointed celestial star + crescent)
   function castCrimsonRune() {
     if (prefs.hidden) return;
     clearDrama();
@@ -7577,16 +7591,19 @@ if ("serviceWorker" in navigator) {
     rune.className = 'hc-rune-circle';
     rune.style.left = x + 'px';
     rune.style.top = (y + 18) + 'px';
-    rune.innerHTML = `<svg viewBox="0 0 120 120" width="136" height="136">
-      <circle cx="60" cy="60" r="54" fill="none" stroke="#dc143c" stroke-width="2.5" stroke-dasharray="8 4"/>
-      <circle cx="60" cy="60" r="42" fill="none" stroke="#f5be42" stroke-width="1.6"/>
-      <polygon points="60,12 102,84 18,84" fill="none" stroke="#dc143c" stroke-width="2"/>
-      <polygon points="60,108 18,36 102,36" fill="none" stroke="#f5be42" stroke-width="1.5" opacity="0.85"/>
-      <circle cx="60" cy="60" r="14" fill="rgba(220,20,60,0.22)" stroke="#ff6b81" stroke-width="1.5"/>
+    rune.innerHTML = `<svg viewBox="0 0 120 120" width="138" height="138">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#dc143c" stroke-width="2.4" stroke-dasharray="7 4"/>
+      <circle cx="60" cy="60" r="45" fill="none" stroke="#f5be42" stroke-width="1.3" opacity="0.85"/>
+      <rect x="27" y="27" width="66" height="66" rx="4" fill="none" stroke="#dc143c" stroke-width="2"/>
+      <rect x="27" y="27" width="66" height="66" rx="4" transform="rotate(45 60 60)" fill="none" stroke="#f5be42" stroke-width="1.6"/>
+      <circle cx="60" cy="60" r="20" fill="rgba(220,20,60,0.16)" stroke="#ff6b81" stroke-width="1.3"/>
+      <path d="M65,47 A13,13 0 1,0 65,73 A9.5,9.5 0 1,1 65,47 Z" fill="rgba(245,190,66,0.75)" stroke="#fff0c2" stroke-width="0.9"/>
+      <circle cx="60" cy="6" r="2.2" fill="#f5be42"/><circle cx="60" cy="114" r="2.2" fill="#f5be42"/>
+      <circle cx="6" cy="60" r="2.2" fill="#f5be42"/><circle cx="114" cy="60" r="2.2" fill="#f5be42"/>
     </svg>`;
     fxLayer.appendChild(rune);
     flashScreenEdge();
-    spawnParticles(['✦', '✧', '🔥', '❖'], x, y - 10, 9, '#ff5c77');
+    spawnParticles(['✦', '✧', '🔥', '🌙'], x, y - 10, 9, '#ff5c77');
 
     dramaTimers.push(setTimeout(() => {
       rune.remove();
@@ -7596,58 +7613,108 @@ if ("serviceWorker" in navigator) {
     }, 2650));
   }
 
-  // 2) Summon Crimson Spectral Wolf
+  // 2) Summon Crimson Spectral Wolf (sprite image + playful Chase-Hera & Patrol modes)
+  let wolfSummonCount = 0;
+  function createSpectralWolfEl(startL, startT, faceRight) {
+    const wolf = document.createElement('div');
+    wolf.className = 'hc-spectral-wolf running';
+    wolf.style.setProperty('--wdir', faceRight ? '1' : '-1');
+    wolf.style.left = startL + 'px';
+    wolf.style.top = startT + 'px';
+    const wImg = document.createElement('img');
+    wImg.src = './assets/chibi/spectral_wolf.png';
+    wImg.alt = 'ذئب طيفي';
+    wImg.draggable = false;
+    wImg.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+    wImg.onerror = () => {
+      wolf.innerHTML = `<svg viewBox="0 0 124 80" width="124" height="80">
+        <defs><radialGradient id="hcWolfMist" cx="58%" cy="50%" r="52%"><stop offset="0%" stop-color="#ff4d6d" stop-opacity="0.92"/><stop offset="60%" stop-color="#9e0b26" stop-opacity="0.58"/><stop offset="100%" stop-color="#28020b" stop-opacity="0"/></radialGradient></defs>
+        <ellipse cx="62" cy="44" rx="48" ry="23" fill="url(#hcWolfMist)"/>
+        <path d="M76,28 L86,10 L93,26 L104,14 L102,30 C112,35 111,48 97,52 C74,58 38,58 14,45 C36,44 55,35 76,28 Z" fill="rgba(185,14,46,0.82)" stroke="#f5be42" stroke-width="1.3"/>
+        <circle cx="96" cy="34" r="2.7" fill="#fff3b0"/><circle cx="85" cy="35" r="2.2" fill="#fff3b0"/>
+      </svg>`;
+    };
+    wolf.appendChild(wImg);
+    fxLayer.appendChild(wolf);
+    return wolf;
+  }
+
   function summonSpectralWolf() {
     if (prefs.hidden) return;
     clearDrama();
     dramaRunning = true;
+    const chaseMode = (wolfSummonCount % 2 === 0);
+    wolfSummonCount++;
     const { x, y } = getDockCenter();
+    const goRight = x < window.innerWidth / 2;
+
     dock.classList.add('hc-casting');
-    setState('speaking', { fromDrama: true, say: '🐺 اظهر يا ذئبي الطيفي القرمزي!', sayMs: 3000 });
+    setState('speaking', { fromDrama: true, say: '🐺 اظهر يا ذئبي الطيفي القرمزي!', sayMs: 2200 });
     flashScreenEdge();
     spawnParticles(['✦', '🐺', '✧'], x, y, 7, '#ff4d6d');
 
-    const goRight = x < window.innerWidth / 2;
-    const wolf = document.createElement('div');
-    wolf.className = 'hc-spectral-wolf running';
-    wolf.style.setProperty('--wdir', goRight ? '1' : '-1');
-    wolf.style.left = (goRight ? Math.max(8, x - 30) : Math.min(window.innerWidth - 120, x - 60)) + 'px';
-    wolf.style.top = Math.max(56, y - 24) + 'px';
-    wolf.innerHTML = `<svg viewBox="0 0 140 90" width="118" height="76">
-      <defs>
-        <linearGradient id="hcWolfGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ff4d6d" stop-opacity="0.95"/>
-          <stop offset="55%" stop-color="#b80d2c" stop-opacity="0.88"/>
-          <stop offset="100%" stop-color="#3a0410" stop-opacity="0.65"/>
-        </linearGradient>
-      </defs>
-      <path d="M18,52 Q5,40 16,30 Q26,38 38,38 L78,34 L94,20 L100,10 L106,22 L116,14 L114,28 L130,35 L118,44 L104,45 L96,56 L108,76 L98,78 L88,60 L54,60 L44,78 L34,76 L42,58 L26,64 Z" fill="url(#hcWolfGrad)" stroke="#f5be42" stroke-width="1.6"/>
-      <circle cx="111" cy="31" r="2.6" fill="#fff3b0"/>
-    </svg>`;
-    fxLayer.appendChild(wolf);
+    if (chaseMode) {
+      // Mode A: Wolf spawns behind her, then playfully chases Hera across the screen!
+      const startL = goRight ? Math.max(4, x - 105) : Math.min(window.innerWidth - 128, x + 20);
+      const startT = Math.max(56, y - 28);
+      const wolf = createSpectralWolfEl(startL, startT, goRight);
+      requestAnimationFrame(() => { wolf.style.opacity = '0.96'; });
 
+      dramaTimers.push(setTimeout(() => {
+        dock.classList.remove('hc-casting');
+        const destL = goRight ? Math.max(16, window.innerWidth - 125) : 14;
+        const destT = Math.max(76, Math.min(window.innerHeight - 175, y - 35));
+        say('هيي!! أنا من استدعيتُك لا تطاردني!! 🐺💨', 2400);
+        spawnParticles(['💨', '🐾', '✦'], x, y, 6, '#f5be42');
+        walkTo(destL, destT, 1750, () => {
+          setState('poked', { fromDrama: true, say: 'أوف... ذئب مشاكس مثلي تماماً! 😤✨', sayMs: 2500 });
+        });
+        setTimeout(() => {
+          wolf.style.left = (goRight ? Math.max(8, destL - 86) : Math.min(window.innerWidth - 128, destL + 78)) + 'px';
+          wolf.style.top = Math.max(56, destT + 4) + 'px';
+        }, 120);
+      }, 950));
+
+      dramaTimers.push(setTimeout(() => {
+        const wr = wolf.getBoundingClientRect();
+        spawnParticles(['✦', '🐾', '✧'], wr.left + 55, wr.top + 40, 6, '#ff4d6d');
+        wolf.style.opacity = '0';
+      }, 2950));
+
+      dramaTimers.push(setTimeout(() => {
+        wolf.remove();
+        dramaRunning = false;
+        setState('idle', { force: true });
+      }, 3450));
+      return;
+    }
+
+    // Mode B: Wolf leaps across the den on patrol
+    const startL = goRight ? Math.max(8, x - 28) : Math.min(window.innerWidth - 126, x - 64);
+    const startT = Math.max(56, y - 26);
+    const wolf = createSpectralWolfEl(startL, startT, goRight);
     requestAnimationFrame(() => {
       wolf.style.opacity = '0.96';
-      const endX = goRight ? window.innerWidth - 130 : 12;
-      const endY = Math.max(64, Math.min(window.innerHeight - 130, y + (Math.random() * 80 - 40)));
+      const endX = goRight ? window.innerWidth - 134 : 10;
+      const endY = Math.max(64, Math.min(window.innerHeight - 135, y + (Math.random() * 80 - 40)));
       setTimeout(() => {
         wolf.style.left = endX + 'px';
         wolf.style.top = endY + 'px';
-      }, 60);
+      }, 80);
     });
 
     dramaTimers.push(setTimeout(() => {
       const wr = wolf.getBoundingClientRect();
-      spawnParticles(['✦', '🍎', '✧'], wr.left + 55, wr.top + 35, 6, '#f5be42');
+      spawnParticles(['✦', '🍎', '✧'], wr.left + 55, wr.top + 38, 6, '#f5be42');
       wolf.style.opacity = '0';
       dock.classList.remove('hc-casting');
-    }, 2250));
+    }, 2050));
 
     dramaTimers.push(setTimeout(() => {
       wolf.remove();
       dramaRunning = false;
       setState('idle', { force: true, say: 'حارس العرين الطيفي تفحّص المكان وعاد ✨', sayMs: 2400 });
-    }, 2750));
+    }, 2550));
   }
 
   // 3) Spectral Portal Teleport
@@ -7822,7 +7889,40 @@ if ("serviceWorker" in navigator) {
 
   // Unified Magic & Mischief dispatchers
   const MAGIC_POOL = [castCrimsonRune, summonSpectralWolf, portalHop, crimsonMoonCall];
-  const MISCHIEF_POOL = [appleHeist, peekABoo, chaseGoldenSpark, nudgeInputBox, playBoredomDrama];
+  // 8b) Perch on the top edge of a visible chat bubble or top bar
+  function perchOnChatEdge() {
+    if (prefs.hidden) return;
+    clearDrama();
+    dramaRunning = true;
+    const dockW = dock.offsetWidth || 96;
+    const dockH = dock.offsetHeight || 96;
+    const candidates = [];
+    document.querySelectorAll('#chatMessages > div').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width >= 110 && r.height >= 40 && r.top >= 115 && r.top <= window.innerHeight - 165) {
+        candidates.push({ rect: r, kind: 'msg' });
+      }
+    });
+    const pick = candidates.length
+      ? candidates[candidates.length - 1]
+      : { rect: { left: window.innerWidth * 0.22, top: 112, width: window.innerWidth * 0.56 }, kind: 'top' };
+    const targetL = Math.max(12, Math.min(window.innerWidth - dockW - 12, pick.rect.left + Math.min(34, pick.rect.width * 0.22)));
+    const targetT = Math.max(52, pick.rect.top - dockH + 22);
+    const lines = pick.kind === 'msg'
+      ? ['😌 حافة هذه الرسالة مكان مريح للجلوس!', '🐺 سأجلس فوق محادثتنا وأراقبك من الأعلى يا زيدون.']
+      : ['😌 سأجلس هنا في الأعلى لأراقب العرين كله!'];
+    say('🐾 وجدتُ حافة ممتازة للجلوس...', 1800);
+    walkTo(targetL, targetT, 1650, () => {
+      dock.classList.add('hc-perched');
+      setState('idle', { fromDrama: true, say: lines[Math.floor(Math.random() * lines.length)], sayMs: 3200 });
+      dramaTimers.push(setTimeout(() => {
+        dock.classList.remove('hc-perched');
+        dramaRunning = false;
+      }, 6500));
+    });
+  }
+
+  const MISCHIEF_POOL = [perchOnChatEdge, appleHeist, peekABoo, chaseGoldenSpark, nudgeInputBox, playBoredomDrama];
   let magicIdx = 0, mischiefIdx = 0;
 
   function castMagic() {
@@ -7985,6 +8085,7 @@ if ("serviceWorker" in navigator) {
     castCrimsonRune,
     portalHop,
     danceMusic,
+    perchOnChatEdge,
     onLiveState(modeName) {
       markActivity(false);
       if (modeName === 'listening') setState('listening', { force: true, lockMs: 60000 });
