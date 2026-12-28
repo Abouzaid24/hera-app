@@ -7615,14 +7615,15 @@ if ("serviceWorker" in navigator) {
 
   // 2) Summon Crimson Spectral Wolf (sprite image + playful Chase-Hera & Patrol modes)
   let wolfSummonCount = 0;
-  function createSpectralWolfEl(startL, startT, faceRight) {
+  ['spectral_wolf.png', 'spectral_wolf_chase.png'].forEach(f => { const wi = new Image(); wi.src = './assets/chibi/' + f; });
+  function createSpectralWolfEl(startL, startT, faceRight, spriteName = 'spectral_wolf.png') {
     const wolf = document.createElement('div');
     wolf.className = 'hc-spectral-wolf running';
     wolf.style.setProperty('--wdir', faceRight ? '1' : '-1');
     wolf.style.left = startL + 'px';
     wolf.style.top = startT + 'px';
     const wImg = document.createElement('img');
-    wImg.src = './assets/chibi/spectral_wolf.png';
+    wImg.src = './assets/chibi/' + spriteName;
     wImg.alt = 'ذئب طيفي';
     wImg.draggable = false;
     wImg.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
@@ -7657,7 +7658,7 @@ if ("serviceWorker" in navigator) {
       // Mode A: Wolf spawns behind her, then playfully chases Hera across the screen!
       const startL = goRight ? Math.max(4, x - 105) : Math.min(window.innerWidth - 128, x + 20);
       const startT = Math.max(56, y - 28);
-      const wolf = createSpectralWolfEl(startL, startT, goRight);
+      const wolf = createSpectralWolfEl(startL, startT, goRight, 'spectral_wolf_chase.png');
       requestAnimationFrame(() => { wolf.style.opacity = '0.96'; });
 
       dramaTimers.push(setTimeout(() => {
@@ -7692,7 +7693,7 @@ if ("serviceWorker" in navigator) {
     // Mode B: Wolf leaps across the den on patrol
     const startL = goRight ? Math.max(8, x - 28) : Math.min(window.innerWidth - 126, x - 64);
     const startT = Math.max(56, y - 26);
-    const wolf = createSpectralWolfEl(startL, startT, goRight);
+    const wolf = createSpectralWolfEl(startL, startT, goRight, 'spectral_wolf.png');
     requestAnimationFrame(() => {
       wolf.style.opacity = '0.96';
       const endX = goRight ? window.innerWidth - 134 : 10;
