@@ -3093,7 +3093,8 @@ function attachMediaAction(msgDiv, data) {
   if (autoOpen && targetUrl) {
     setTimeout(() => {
       try {
-        const w = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        const _ytIntent = (window._heraToAndroidYtIntent && /Android/i.test(navigator.userAgent || '')) ? window._heraToAndroidYtIntent(targetUrl) : '';
+        const w = _ytIntent ? ((window.location.href = _ytIntent), true) : window.open(targetUrl, '_blank', 'noopener,noreferrer');
         if (!w) {
           const isAndroid = /Android/i.test(navigator.userAgent || '');
           if (isAndroid) {
@@ -8093,6 +8094,40 @@ if ("serviceWorker" in navigator) {
       else doMischief();
     }
   }, 6000);
+
+  // Route YouTube URLs directly to the native YouTube app on Android (bypasses Brave in-app web view)
+  window._heraToAndroidYtIntent = function (rawUrl) {
+    try {
+      const u = new URL(String(rawUrl || '').trim());
+      const host = u.hostname.toLowerCase();
+      if (!/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host)) return '';
+      let targetHost = host;
+      let pathAndQuery = u.pathname + u.search + u.hash;
+      if (host === 'youtu.be' || host === 'www.youtu.be') {
+        const vid = u.pathname.replace(/^\/+/, '').split('/')[0];
+        if (vid) {
+          targetHost = 'www.youtube.com';
+          pathAndQuery = '/watch?v=' + encodeURIComponent(vid) + (u.search ? '&' + u.search.slice(1) : '');
+        }
+      }
+      const fallback = encodeURIComponent(u.href);
+      return `intent://${targetHost}${pathAndQuery}#Intent;scheme=https;package=com.google.android.youtube;action=android.intent.action.VIEW;S.browser_fallback_url=${fallback};end`;
+    } catch {
+      return '';
+    }
+  };
+
+  if (/Android/i.test(navigator.userAgent || '')) {
+    document.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      const intentUrl = window._heraToAndroidYtIntent(a.href);
+      if (!intentUrl) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = intentUrl;
+    }, true);
+  }
 
   window.HeraChibi = {
     setState,
