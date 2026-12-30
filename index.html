@@ -154,6 +154,10 @@ body{
 .msg-actions{margin-right:auto;display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
 .msg.copied-flash{border-color:rgba(74,222,128,.65)!important;box-shadow:0 0 0 1px rgba(74,222,128,.35),0 0 18px rgba(74,222,128,.2)!important;transition:border-color .2s,box-shadow .2s}
 .msg-body{white-space:normal;-webkit-touch-callout:none}
+.chibi-ward-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(28,14,22,.78);border:1px solid rgba(230,162,76,.28)}
+.chibi-ward-bar .chibi-ward-status{margin-right:auto;font-size:11px;color:var(--muted)}
+.mini-btn.chibi-btn.on{background:rgba(196,43,78,.28);border-color:rgba(230,162,76,.75);color:#ffe4b5}
+.mini-btn.chibi-btn.soon{opacity:.78}
 .msg-body strong{color:#f7dcb0;font-weight:700}
 .msg-body em.msg-em{color:#e6c9d2;font-style:italic;opacity:.94}
 .msg-body code.msg-code{direction:ltr;unicode-bidi:isolate;display:inline-block;padding:1px 6px;margin:0 2px;border-radius:6px;background:rgba(230,162,76,.13);border:1px solid rgba(230,162,76,.3);color:#f6cf8a;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:12.5px}
@@ -1479,6 +1483,12 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
         <button id="syncWardrobeBtn" class="btn sec" style="flex:.6">تحديث</button>
       </div>
       <div id="wardrobeNote" class="note-line">جارٍ قراءة حالة الخزانة...</div>
+      <div id="chibiWardBar" class="chibi-ward-bar">
+        <button id="toggleChibiOutfitsBtn" class="mini-btn on" type="button">👗 أزياء الصغيرة: مفعّلة</button>
+        <button id="chibiDefaultOutfitBtn" class="mini-btn" type="button">الأصلي</button>
+        <button id="chibiMoodOutfitBtn" class="mini-btn" type="button">🎲 بمزاجها</button>
+        <span id="chibiWardStatus" class="chibi-ward-status">الزي الأصلي</span>
+      </div>
       <div id="wardrobeGrid" class="wardrobe-grid"></div>
     </div>
 
@@ -2332,16 +2342,84 @@ async function loadServerWardrobe() {
     $('wardrobeGrid').innerHTML = '';
   }
 }
+function syncChibiWardBar() {
+  const api = window.HeraChibi;
+  const st = (api && typeof api.getOutfitState === 'function')
+    ? api.getOutfitState()
+    : { enabled: true, outfitId: null, available: [] };
+  const tBtn = $('toggleChibiOutfitsBtn');
+  const dBtn = $('chibiDefaultOutfitBtn');
+  const mBtn = $('chibiMoodOutfitBtn');
+  const sEl = $('chibiWardStatus');
+  if (tBtn) {
+    tBtn.textContent = st.enabled ? '👗 أزياء الصغيرة: مفعّلة' : '👗 أزياء الصغيرة: متوقفة';
+    tBtn.classList.toggle('on', !!st.enabled);
+  }
+  if (dBtn) {
+    dBtn.style.display = st.enabled ? '' : 'none';
+    dBtn.classList.toggle('on', !!st.enabled && !st.outfitId);
+  }
+  if (mBtn) mBtn.style.display = st.enabled ? '' : 'none';
+  if (sEl) {
+    if (!st.enabled) {
+      sEl.textContent = 'متوقفة — زيّها الأصلي فقط';
+    } else if (st.outfitId) {
+      const hit = (state.serverWardrobe || []).find(x => x.id === st.outfitId);
+      sEl.textContent = '🦊 ' + (hit ? hit.title : st.outfitId);
+    } else {
+      sEl.textContent = `الزي الأصلي • جاهز للصغيرة: ${st.available.length}`;
+    }
+  }
+}
+if ($('toggleChibiOutfitsBtn')) {
+  $('toggleChibiOutfitsBtn').onclick = () => {
+    if (!window.HeraChibi || !window.HeraChibi.setOutfitsEnabled) return;
+    const cur = window.HeraChibi.getOutfitState().enabled;
+    window.HeraChibi.setOutfitsEnabled(!cur);
+    syncChibiWardBar();
+    renderServerWardrobe();
+  };
+}
+if ($('chibiDefaultOutfitBtn')) {
+  $('chibiDefaultOutfitBtn').onclick = () => {
+    if (!window.HeraChibi || !window.HeraChibi.wearOutfit) return;
+    window.HeraChibi.wearOutfit(null, { bigHeraPin: state.wardrobePin });
+    syncChibiWardBar();
+    renderServerWardrobe();
+  };
+}
+if ($('chibiMoodOutfitBtn')) {
+  $('chibiMoodOutfitBtn').onclick = () => {
+    if (!window.HeraChibi || !window.HeraChibi.pickMoodOutfit) return;
+    window.HeraChibi.pickMoodOutfit(state.serverWardrobe || [], state.wardrobePin);
+    syncChibiWardBar();
+    renderServerWardrobe();
+  };
+}
+window._refreshChibiWardrobeUI = () => {
+  syncChibiWardBar();
+  if (state.serverWardrobe && state.serverWardrobe.length) renderServerWardrobe();
+};
+
 function renderServerWardrobe() {
+  syncChibiWardBar();
   const grid = $('wardrobeGrid'); grid.innerHTML = '';
   const base = activeUrl();
+  const chibiSt = (window.HeraChibi && typeof window.HeraChibi.getOutfitState === 'function')
+    ? window.HeraChibi.getOutfitState()
+    : { enabled: false, outfitId: null, available: [] };
   state.serverWardrobe.forEach(item => {
     const isPinned = state.wardrobePin === item.id;
+    const isChibiOn = chibiSt.enabled && chibiSt.outfitId === item.id;
+    const isChibiReady = chibiSt.available.includes(item.id);
     const localHit = matchLocalAsset(item);
     const key = 'ward_' + item.id;
     const card = document.createElement('div');
     card.className = 'w-card';
     const tags = [item.time_tag, item.weather_tag, item.mode_tag, item.day_tag, item.dream_tag].filter(t => t && t !== 'any' && t !== 'both');
+    const chibiBtnHtml = chibiSt.enabled
+      ? `<button class="mini-btn chibi-btn ${isChibiOn ? 'on' : ''} ${isChibiReady ? 'ready' : 'soon'}" data-act="chibi" title="تلبيس هيرا الصغيرة هذا الثوب باستقلال عن هيرا الكبيرة">${isChibiOn ? '🦊 ترتديه' : (isChibiReady ? '👗 للصغيرة' : '🪡 للصغيرة')}</button>`
+      : '';
     card.innerHTML = `
       <div class="w-thumb">
         <img src="${localHit ? './' + esc(localHit.file) : LOGO_SRC}" alt="${esc(item.title)}">
@@ -2352,6 +2430,7 @@ function renderServerWardrobe() {
         <div class="tags-row">${tags.length ? tags.map(t => `<span class="tag-pill">${esc(t)}</span>`).join('') : '<span class="tag-pill">Auto</span>'}</div>
         <div class="w-actions">
           <button class="mini-btn ${isPinned ? 'on' : ''}" data-act="pin">${isPinned ? 'فك' : 'تثبيت'}</button>
+          ${chibiBtnHtml}
           <button class="mini-btn" data-act="edit">تعديل</button>
           <button class="mini-btn del" data-act="del">حذف</button>
         </div>
@@ -2364,6 +2443,16 @@ function renderServerWardrobe() {
       const r = await fetch(base + '/api/wardrobe/pin', {method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({item_id: targetPin})});
       if (r.ok) { toast('تم تحديث التثبيت.'); loadServerWardrobe(); }
     };
+    const chBtn = card.querySelector('[data-act="chibi"]');
+    if (chBtn) {
+      chBtn.onclick = () => {
+        if (!window.HeraChibi || !window.HeraChibi.wearOutfit) return;
+        const target = isChibiOn ? null : item.id;
+        window.HeraChibi.wearOutfit(target, { title: item.title, bigHeraPin: state.wardrobePin });
+        syncChibiWardBar();
+        renderServerWardrobe();
+      };
+    }
     card.querySelector('[data-act="edit"]').onclick = () => openWardrobeForm(item, imgEl.src);
     card.querySelector('[data-act="del"]').onclick = async () => {
       if (!confirm(`حذف "${item.title}" نهائياً من الخزانة؟`)) return;
@@ -6895,14 +6984,131 @@ if ("serviceWorker" in navigator) {
     'idle', 'listening', 'focus_thinking', 'speaking', 'poked', 'sleep',
     'walk', 'bored', 'punch_icon', 'bonked', 'dizzy', 'fainted'
   ];
-  const SPRITE_URL = (s) => `./assets/chibi/${s}.png`;
-  // Preload all 12 frames silently
-  STATES.forEach(s => { const i = new Image(); i.src = SPRITE_URL(s); });
-
   const LS_KEY = 'hera_chibi_prefs_v1';
-  let prefs = { hidden: false, large: false, auto: true, left: null, top: null };
+  let prefs = { hidden: false, large: false, auto: true, left: null, top: null, outfitsEnabled: true, outfitId: null };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch {}
+  if (typeof prefs.outfitsEnabled !== 'boolean') prefs.outfitsEnabled = true;
   const savePrefs = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(prefs)); } catch {} };
+
+  const pillImg = pill ? pill.querySelector('img') : null;
+  let outfitManifest = { version: 1, outfits: {} };
+  let outfitSwapTimes = [];
+  let pendingStubborn = { id: null, until: 0 };
+
+  const OUTFIT_QUIPS = {
+    w_a0d449b82d63: [
+      'ثوب الخميس الاحتفالي! احذر أن تتعثر بشراشيبي القرمزية يا زيدون ✨',
+      'أكمامه واسعة جداً... أشعر أنني إمبراطورة العرين المصغّرة! 👑'
+    ],
+    w_d6e5cae8e42a: [
+      'هذا الثوب ينقصه حقل قمح وتفاحة حمراء فوراً! 🍎',
+      'أخيراً ثوب خفيف للقفز فوق الشاشة... أين تفاحتي يا زيدون؟'
+    ],
+    w_908954017c30: [
+      'الزي السلطاني؟ الآن رسمياً أنا صاحبة الأمر في العرين! 👑',
+      'انحنِ قليلاً يا زيدون... السلطانة الصغيرة تطلّ عليك!'
+    ],
+    w_7c86af9575b2: [
+      'ثقيل قليلاً على كتفيّ الصغيرين... لكن الهيبة تستحق! ✨',
+      'السيادة القرمزية تليق بي أكثر مما تتوقع!'
+    ],
+    w_8563b4d1f7b3: [
+      'نوكتورن القرمزي... ممتاز لحراسة سهرك بعد منتصف الليل 🌙',
+      'ثوب الليل الهادئ! لكن لا تظن أنني سأنام بسببه... ربما قليلاً فقط.'
+    ],
+    w_ca65b6f22850: [
+      'وردة قرمزية صغيرة... اعترف أنني ألطف من الوردة نفسها 🌹',
+      'أنيق وخفيف! دعني أتباهى به أمام هيرا الكبيرة.'
+    ],
+    w_ee60dd242d0b: [
+      'تطريز ذهبي وعاجي؟ سأضطر للمشي بوقار الآن... لمدة دقيقتين فقط!',
+      'ثوب ملكي فاخر... حافظ عليه من الأيقونات المشاغبة!'
+    ],
+    w_2af21aa07fe5: [
+      'ياقة الفرو دافئة جداً... سأغفو فيها خلال ثوانٍ! 💤',
+      'مخمل وفرو؟ هذا فخّ لتنويمي يا زيدون!'
+    ],
+    w_31e7708e0824: [
+      'عباءة دافئة ومهيبة... مثالية لغزوة سريعة على الأيقونات! 🥊',
+      'الفرو والتطريز الذهبي يعطيانني هيبة ذئبة حقيقية!'
+    ],
+    w_298f03446386: [
+      'أسود وقرمزي وذهب... ذوقي لا يخطئ أبداً! ✨',
+      'هذا الرداء يجعلني أبدو أذكى وأشرس في الوقت نفسه!'
+    ],
+    w_b3abfb098359: [
+      'بنفسجي؟ تغيير منعش بعيداً عن القرمزي... لا تخبر هيرا الكبيرة! 🌸',
+      'الدانتيل والورود البنفسجية؟ حسناً... أعترف أنه جميل جداً!'
+    ],
+    w_82e4109b13b9: [
+      'الشراشيب تتمايل كلما قفزت... سأدور حول الشاشة لأجربها! 🌀',
+      'أسود مطرّز بالأحمر... جاهزة للمغامرة!'
+    ]
+  };
+  const SAME_AS_BIG_QUIPS = [
+    'نفس فستان هيرا الكبيرة؟ حسناً... لكن اعترف أنه يليق بي أكثر! 🦊',
+    'توأمتني مع هيرا الكبيرة؟ لا بأس، النسخة المصغّرة دائماً ألطف! ✨'
+  ];
+  const DIFF_FROM_BIG_QUIPS = [
+    'هيرا الكبيرة تختار ما تشاء، أما أنا فذوقي مستقل وأرقى! ✨',
+    'حريتي في خزانتي خط أحمر! ثوبي أجمل من ثوبها اليوم 🦊'
+  ];
+  const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  const activeOutfitEntry = () => {
+    if (!prefs.outfitsEnabled || !prefs.outfitId) return null;
+    return (outfitManifest.outfits && outfitManifest.outfits[prefs.outfitId]) || null;
+  };
+  const SPRITE_URL = (s) => {
+    const entry = activeOutfitEntry();
+    if (entry) {
+      const ext = entry.ext || 'webp';
+      const poses = Array.isArray(entry.poses) ? entry.poses : [];
+      const v = outfitManifest.version || 1;
+      if (poses.includes(s)) return `./assets/chibi/outfits/${prefs.outfitId}/${s}.${ext}?v=${v}`;
+      if (poses.includes('idle')) return `./assets/chibi/outfits/${prefs.outfitId}/idle.${ext}?v=${v}`;
+    }
+    return `./assets/chibi/${s}.png`;
+  };
+  const syncOutfitImgs = () => {
+    img.dataset.fbStep = '0';
+    img.src = SPRITE_URL(curState);
+    if (pillImg) pillImg.src = SPRITE_URL('idle');
+  };
+  const preloadActiveOutfit = () => {
+    const entry = activeOutfitEntry();
+    if (!entry) return;
+    const poses = Array.isArray(entry.poses) ? entry.poses : ['idle'];
+    poses.forEach(p => { const im = new Image(); im.src = SPRITE_URL(p); });
+  };
+  img.addEventListener('error', () => {
+    const step = Number(img.dataset.fbStep || '0');
+    const entry = activeOutfitEntry();
+    if (step === 0 && entry) {
+      img.dataset.fbStep = '1';
+      img.src = SPRITE_URL('idle');
+      return;
+    }
+    if (step < 2) {
+      img.dataset.fbStep = '2';
+      img.src = `./assets/chibi/${curState}.png`;
+    }
+  });
+  async function loadOutfitManifest() {
+    try {
+      const r = await fetch('./assets/chibi/outfits/manifest.json?ts=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && typeof d.outfits === 'object') outfitManifest = d;
+      }
+    } catch {}
+    preloadActiveOutfit();
+    syncOutfitImgs();
+    if (typeof window._refreshChibiWardrobeUI === 'function') window._refreshChibiWardrobeUI();
+  }
+  // Preload default 12 frames silently + load outfits manifest
+  STATES.forEach(s => { const i = new Image(); i.src = `./assets/chibi/${s}.png`; });
+  loadOutfitManifest();
 
   let curState = 'idle';
   let lockUntil = 0;
@@ -6983,6 +7189,7 @@ if ("serviceWorker" in navigator) {
 
     curState = state;
     dock.dataset.state = state;
+    img.dataset.fbStep = '0';
     img.src = SPRITE_URL(state);
 
     if (opts.lockMs) {
@@ -8242,9 +8449,140 @@ if ("serviceWorker" in navigator) {
     }, true);
   }
 
+  function getOutfitState() {
+    return {
+      enabled: !!prefs.outfitsEnabled,
+      outfitId: prefs.outfitsEnabled ? (prefs.outfitId || null) : null,
+      savedOutfitId: prefs.outfitId || null,
+      available: Object.keys((outfitManifest && outfitManifest.outfits) || {})
+    };
+  }
+
+  function setOutfitsEnabled(flag) {
+    prefs.outfitsEnabled = !!flag;
+    pendingStubborn = { id: null, until: 0 };
+    savePrefs();
+    preloadActiveOutfit();
+    syncOutfitImgs();
+    if (typeof toast === 'function') {
+      toast(prefs.outfitsEnabled ? '👗 تم تفعيل أزياء الصغيرة المستقلة' : '🦊 تم إيقاف أزياء الصغيرة (الزي الأصلي فقط)');
+    }
+    if (!prefs.hidden) {
+      say(prefs.outfitsEnabled
+        ? 'أخيراً فتحت خزانتي! اختَر لي ما يليق بي يا زيدون 👗✨'
+        : 'حسناً... سأبقى بزيّي الأصلي الهادئ، لكنني باقية هنا أراقبك! 🦊', 3200);
+    }
+  }
+
+  function wearOutfit(outfitId, meta = {}) {
+    if (!prefs.outfitsEnabled) {
+      if (typeof toast === 'function') toast('فعّل زر «أزياء الصغيرة» أولاً.');
+      return false;
+    }
+    if (!outfitId) {
+      prefs.outfitId = null;
+      pendingStubborn = { id: null, until: 0 };
+      savePrefs();
+      syncOutfitImgs();
+      setState('idle', { force: true, say: 'عدتُ لثوبي الأصلي! أخفّ للقفز والركض 🦊', sayMs: 3000 });
+      return true;
+    }
+    const entry = outfitManifest.outfits && outfitManifest.outfits[outfitId];
+    if (!entry) {
+      const t = meta.title ? `«${meta.title}»` : 'هذا الثوب';
+      setState('poked', {
+        force: true,
+        lockMs: 1400,
+        say: `لم تخيطوا نسختي المصغّرة من ${t} بعد يا زيدون! جهّزه لي وسأريه لهيرا الكبيرة 🪡`,
+        sayMs: 3800
+      });
+      if (typeof toast === 'function') toast('نسخة الشبي لهذا الثوب غير مضافة بعد.');
+      return false;
+    }
+
+    const now = Date.now();
+    const isConfirm = (pendingStubborn.id === outfitId && now < pendingStubborn.until);
+    if (!meta.skipMischief && !isConfirm) {
+      if (curState === 'sleep') {
+        pendingStubborn = { id: outfitId, until: now + 15000 };
+        setState('bored', {
+          force: true,
+          lockMs: 2200,
+          say: 'همم... توقظني من نومي لتبديل ثيابي؟ اضغط مجدداً إن كنت مصراً، أو هات تفاحة! 🍎💤',
+          sayMs: 3800
+        });
+        if (typeof toast === 'function') toast('الصغيرة متذمرة — اضغط مرة أخرى لإقناعها 😄');
+        return false;
+      }
+      outfitSwapTimes = outfitSwapTimes.filter(ts => now - ts < 25000);
+      if (outfitSwapTimes.length >= 3) {
+        pendingStubborn = { id: outfitId, until: now + 15000 };
+        outfitSwapTimes = [];
+        setState('poked', {
+          force: true,
+          lockMs: 1600,
+          say: 'تبديل آخر؟! لستُ دمية عرض أزياء يا زيدون! ...اضغط مجدداً إن كان حقاً يستحق 😤',
+          sayMs: 3800
+        });
+        if (typeof toast === 'function') toast('تتمنّع بدلال — اضغط مجدداً!');
+        return false;
+      }
+    }
+
+    pendingStubborn = { id: null, until: 0 };
+    outfitSwapTimes.push(now);
+    prefs.outfitId = outfitId;
+    savePrefs();
+    preloadActiveOutfit();
+    syncOutfitImgs();
+
+    let line = '';
+    const bigPin = meta.bigHeraPin;
+    if (isConfirm) {
+      line = 'حسناً حسناً، فزتَ هذه المرة! لكن اعترف أنه ساحر عليّ ✨';
+    } else if (bigPin && bigPin === outfitId && Math.random() < 0.55) {
+      line = pickOne(SAME_AS_BIG_QUIPS);
+    } else if (bigPin && bigPin !== 'auto' && bigPin !== outfitId && Math.random() < 0.35) {
+      line = pickOne(DIFF_FROM_BIG_QUIPS);
+    } else if (OUTFIT_QUIPS[outfitId]) {
+      line = pickOne(OUTFIT_QUIPS[outfitId]);
+    } else {
+      line = `ثوب جديد! ما رأيك بذوقي يا زيدون؟ ✨`;
+    }
+    setState('speaking', { force: true, lockMs: 2600, say: line, sayMs: 4000 });
+    return true;
+  }
+
+  function pickMoodOutfit(wardrobeList = [], bigHeraPin = 'auto') {
+    if (!prefs.outfitsEnabled) return false;
+    const avail = Object.keys((outfitManifest && outfitManifest.outfits) || {});
+    if (!avail.length) {
+      setState('bored', {
+        force: true,
+        lockMs: 1600,
+        say: 'خزانتي المصغّرة ما زالت فارغة يا زيدون! أضف أول ثوب وسأختار بمزاجي فوراً 🪡',
+        sayMs: 3800
+      });
+      return false;
+    }
+    const pool = avail.length > 1 ? avail.filter(id => id !== prefs.outfitId) : avail;
+    const pick = pickOne(pool);
+    const hit = wardrobeList.find(x => x.id === pick);
+    const ok = wearOutfit(pick, { title: hit ? hit.title : '', bigHeraPin, skipMischief: true });
+    if (ok) {
+      say('اخترتُ هذا الثوب بنفسي! لا اعتراض على ذوقي يا زيدون 🦊✨', 3800);
+    }
+    return ok;
+  }
+
   window.HeraChibi = {
     setState,
     say,
+    getOutfitState,
+    setOutfitsEnabled,
+    wearOutfit,
+    pickMoodOutfit,
+    reloadOutfitsManifest: loadOutfitManifest,
     playBoredomDrama,
     toggleWake,
     castMagic,
