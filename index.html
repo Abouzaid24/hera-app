@@ -1146,7 +1146,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
       <nav class="side-nav">
         <button class="side-item active" data-side="home">🏠 الرئيسية</button>
         <button class="side-item" data-side="chat">💬 المحادثة</button>
-        <button class="side-item" data-side="holo">🦊 Holo</button>
+        <button class="side-item" data-side="holo">🐺 Holo</button>
         <button class="side-item" data-side="focus">⚡ Focus</button>
         <button class="side-item" data-side="guardian">🛡️ Guardian</button>
         <button class="side-item" data-side="wardrobe">👘 الخزانة</button>
@@ -1498,7 +1498,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
     <!-- Pane 2: Visual Memory Split (Hera Self vs Memories) -->
     <div id="mpane-visuals" class="mpane">
       <div class="vis-subtabs">
-        <button id="visFilterSelf" class="vsub active" data-vfilter="self">🦊 هيرا سيلف (<span id="countSelf">0</span>)</button>
+        <button id="visFilterSelf" class="vsub active" data-vfilter="self">🐺 هيرا سيلف (<span id="countSelf">0</span>)</button>
         <button id="visFilterMem" class="vsub" data-vfilter="memories">🖼️ الذكريات (<span id="countMem">0</span>)</button>
         <button id="visFilterAll" class="vsub" data-vfilter="all">الكل (<span id="countAll">0</span>)</button>
       </div>
@@ -1530,7 +1530,7 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
       <div class="section-title">عدسات الداشبورد</div>
       <div class="quick-nav-grid">
         <button class="btn sec" data-open-lens="balanced">🏠 Den Spirit</button>
-        <button class="btn sec" data-open-lens="holo">🦊 Holo</button>
+        <button class="btn sec" data-open-lens="holo">🐺 Holo</button>
         <button class="btn sec" data-open-lens="focus">⚡ Focus</button>
         <button class="btn sec" data-open-lens="guardian">🛡️ Guardian</button>
       </div>
@@ -2368,7 +2368,7 @@ function syncChibiWardBar() {
       sEl.textContent = 'متوقفة — زيّها الأصلي فقط';
     } else if (st.outfitId) {
       const hit = (state.serverWardrobe || []).find(x => x.id === st.outfitId);
-      sEl.textContent = '🦊 ' + (hit ? hit.title : st.outfitId);
+      sEl.textContent = '👗 ' + (hit ? hit.title : st.outfitId);
     } else {
       sEl.textContent = `الزي الأصلي • جاهز للصغيرة: ${st.available.length}`;
     }
@@ -2421,7 +2421,7 @@ function renderServerWardrobe() {
     card.className = 'w-card';
     const tags = [item.time_tag, item.weather_tag, item.mode_tag, item.day_tag, item.dream_tag].filter(t => t && t !== 'any' && t !== 'both');
     const chibiBtnHtml = chibiSt.enabled
-      ? `<button class="mini-btn chibi-btn ${isChibiOn ? 'on' : ''} ${isChibiReady ? 'ready' : 'soon'}" data-act="chibi" title="تلبيس هيرا الصغيرة هذا الثوب باستقلال عن هيرا الكبيرة">${isChibiOn ? '🦊 ترتديه' : (isChibiReady ? '👗 للصغيرة' : '🪡 للصغيرة')}</button>`
+      ? `<button class="mini-btn chibi-btn ${isChibiOn ? 'on' : ''} ${isChibiReady ? 'ready' : 'soon'}" data-act="chibi" title="تلبيس هيرا الصغيرة هذا الثوب باستقلال عن هيرا الكبيرة">${isChibiOn ? '✨ ترتديه' : (isChibiReady ? '👗 للصغيرة' : '🪡 للصغيرة')}</button>`
       : '';
     card.innerHTML = `
       <div class="w-thumb">
@@ -6959,6 +6959,56 @@ if ("serviceWorker" in navigator) {
   text-align:center;
   overflow-wrap:break-word;
 }
+
+#hcStage { overflow: visible !important; }
+.hc-punch-target {
+  display: none;
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(168,26,58,.95), rgba(45,14,24,.96));
+  border: 1.5px solid rgba(230,162,76,.9);
+  color: #ffe4b5;
+  box-shadow: 0 4px 12px rgba(0,0,0,.55), 0 0 10px rgba(230,162,76,.45);
+  pointer-events: none;
+  z-index: 6;
+}
+#hera-chibi-dock.hc-outfit-on[data-state="punch_icon"] .hc-punch-target {
+  display: flex;
+  right: -10px;
+  top: 40%;
+  animation: hc-target-hit .55s ease-in-out infinite;
+}
+#hera-chibi-dock.hc-outfit-on.flip-x[data-state="punch_icon"] .hc-punch-target {
+  right: auto;
+  left: -10px;
+  animation: hc-target-hit-flip .55s ease-in-out infinite;
+}
+#hera-chibi-dock.hc-outfit-on[data-state="bonked"] .hc-punch-target {
+  display: flex;
+  left: 50%;
+  top: -8px;
+  animation: hc-target-bonk .65s ease-out forwards;
+}
+@keyframes hc-target-hit {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  45% { transform: translate(9px, -5px) rotate(20deg) scale(1.14); box-shadow: 0 0 14px rgba(255,95,95,.95); }
+  72% { transform: translate(3px, 2px) rotate(-10deg) scale(.94); }
+}
+@keyframes hc-target-hit-flip {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  45% { transform: translate(-9px, -5px) rotate(-20deg) scale(1.14); box-shadow: 0 0 14px rgba(255,95,95,.95); }
+  72% { transform: translate(-3px, 2px) rotate(10deg) scale(.94); }
+}
+@keyframes hc-target-bonk {
+  0% { transform: translate(-50%, -28px) rotate(-25deg) scale(.9); opacity: 1; }
+  38% { transform: translate(-50%, 6px) rotate(10deg) scale(1.18); opacity: 1; }
+  75% { transform: translate(16px, -12px) rotate(48deg) scale(.95); opacity: .9; }
+  100% { transform: translate(28px, 14px) rotate(85deg) scale(.75); opacity: 0; }
+}
 </style>
 
 <div id="hera-chibi-dock" data-state="idle" aria-label="ميني أفاتار هيرا">
@@ -6974,6 +7024,7 @@ if ("serviceWorker" in navigator) {
   </div>
   <div class="hc-stage" id="hcStage">
     <img class="hc-img" id="hcImg" src="./assets/chibi/idle.png" alt="هيرا" draggable="false" />
+    <div class="hc-punch-target" id="hcPunchTarget" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
     <button type="button" class="hc-wake-badge" id="hcWakeBadge" title="وضع النداء بكلمة هيرا (اضغط للإيقاف)">🎙️</button>
     <button type="button" class="hc-gear" id="hcGear" title="خيارات هيرا">⋯</button>
   </div>
@@ -7063,12 +7114,12 @@ if ("serviceWorker" in navigator) {
     ]
   };
   const SAME_AS_BIG_QUIPS = [
-    'نفس فستان هيرا الكبيرة؟ حسناً... لكن اعترف أنه يليق بي أكثر! 🦊',
+    'نفس فستان هيرا الكبيرة؟ حسناً... لكن اعترف أنه يليق بي أكثر! 🐺',
     'توأمتني مع هيرا الكبيرة؟ لا بأس، النسخة المصغّرة دائماً ألطف! ✨'
   ];
   const DIFF_FROM_BIG_QUIPS = [
     'هيرا الكبيرة تختار ما تشاء، أما أنا فذوقي مستقل وأرقى! ✨',
-    'حريتي في خزانتي خط أحمر! ثوبي أجمل من ثوبها اليوم 🦊'
+    'حريتي في خزانتي خط أحمر! ثوبي أجمل من ثوبها اليوم 🐺'
   ];
   const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -7088,6 +7139,7 @@ if ("serviceWorker" in navigator) {
     return `./assets/chibi/${s}.png`;
   };
   const syncOutfitImgs = () => {
+    dock.classList.toggle('hc-outfit-on', !!activeOutfitEntry());
     img.dataset.fbStep = '0';
     img.src = SPRITE_URL(curState);
     if (pillImg) pillImg.src = SPRITE_URL('idle');
@@ -8482,12 +8534,12 @@ if ("serviceWorker" in navigator) {
     preloadActiveOutfit();
     syncOutfitImgs();
     if (typeof toast === 'function') {
-      toast(prefs.outfitsEnabled ? '👗 تم تفعيل أزياء الصغيرة المستقلة' : '🦊 تم إيقاف أزياء الصغيرة (الزي الأصلي فقط)');
+      toast(prefs.outfitsEnabled ? '👗 تم تفعيل أزياء الصغيرة المستقلة' : '🐺 تم إيقاف أزياء الصغيرة (الزي الأصلي فقط)');
     }
     if (!prefs.hidden) {
       say(prefs.outfitsEnabled
         ? 'أخيراً فتحت خزانتي! اختَر لي ما يليق بي يا زيدون 👗✨'
-        : 'حسناً... سأبقى بزيّي الأصلي الهادئ، لكنني باقية هنا أراقبك! 🦊', 3200);
+        : 'حسناً... سأبقى بزيّي الأصلي الهادئ، لكنني باقية هنا أراقبك! 🐺', 3200);
     }
   }
 
@@ -8501,7 +8553,7 @@ if ("serviceWorker" in navigator) {
       pendingStubborn = { id: null, until: 0 };
       savePrefs();
       syncOutfitImgs();
-      setState('idle', { force: true, say: 'عدتُ لثوبي الأصلي! أخفّ للقفز والركض 🦊', sayMs: 3000 });
+      setState('idle', { force: true, say: 'عدتُ لثوبي الأصلي! أخفّ للقفز والركض 🐺', sayMs: 3000 });
       return true;
     }
     const entry = outfitManifest.outfits && outfitManifest.outfits[outfitId];
@@ -8587,7 +8639,7 @@ if ("serviceWorker" in navigator) {
     const hit = wardrobeList.find(x => x.id === pick);
     const ok = wearOutfit(pick, { title: hit ? hit.title : '', bigHeraPin, skipMischief: true });
     if (ok) {
-      say('اخترتُ هذا الثوب بنفسي! لا اعتراض على ذوقي يا زيدون 🦊✨', 3800);
+      say('اخترتُ هذا الثوب بنفسي! لا اعتراض على ذوقي يا زيدون 🐺✨', 3800);
     }
     return ok;
   }
