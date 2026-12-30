@@ -152,8 +152,8 @@ body{
 .msg-head span{font-size:13px;font-weight:700;color:var(--gold)}
 .msg-head span.hera-tag{font-size:14px;font-weight:800;letter-spacing:.5px;white-space:nowrap;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;color:var(--gold);text-shadow:0 0 10px rgba(230,162,76,.32)}
 .msg-actions{margin-right:auto;display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
-.msg-copy-btn.copied{color:var(--ok)!important;border-color:rgba(74,222,128,.55)!important}
-.msg-body{white-space:normal}
+.msg.copied-flash{border-color:rgba(74,222,128,.65)!important;box-shadow:0 0 0 1px rgba(74,222,128,.35),0 0 18px rgba(74,222,128,.2)!important;transition:border-color .2s,box-shadow .2s}
+.msg-body{white-space:normal;-webkit-touch-callout:none}
 .msg-body strong{color:#f7dcb0;font-weight:700}
 .msg-body em.msg-em{color:#e6c9d2;font-style:italic;opacity:.94}
 .msg-body code.msg-code{direction:ltr;unicode-bidi:isolate;display:inline-block;padding:1px 6px;margin:0 2px;border-radius:6px;background:rgba(230,162,76,.13);border:1px solid rgba(230,162,76,.3);color:#f6cf8a;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:12.5px}
@@ -2668,15 +2668,43 @@ async function copyMsgText(rawText, btn) {
   }
   if (ok) {
     if (btn) {
-      const orig = btn.textContent;
-      btn.textContent = '✓';
-      btn.classList.add('copied');
-      setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+      btn.classList.add('copied-flash');
+      setTimeout(() => btn.classList.remove('copied-flash'), 700);
     }
-    if (typeof toast === 'function') toast('تم نسخ النص 📋');
+    try { if (navigator.vibrate) navigator.vibrate(25); } catch {}
+    if (typeof toast === 'function') toast('تم نسخ الرسالة ✓');
   } else if (typeof toast === 'function') {
     toast('تعذّر نسخ النص على هذا المتصفح.');
   }
+}
+
+function bindLongPressCopy(el, rawText) {
+  if (!el || !rawText) return;
+  let timer = null, sx = 0, sy = 0, suppressCtxUntil = 0;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  const isInteractive = (t) => !!(t && t.closest && t.closest('button, a, img, input, textarea, select, [data-say]'));
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    if (isInteractive(e.target)) return;
+    sx = e.clientX; sy = e.clientY;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      suppressCtxUntil = Date.now() + 800;
+      try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch {}
+      copyMsgText(rawText, el);
+    }, 450);
+  }, {passive: true});
+  el.addEventListener('pointermove', (e) => {
+    if (!timer) return;
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
+  }, {passive: true});
+  el.addEventListener('pointerup', cancel, {passive: true});
+  el.addEventListener('pointercancel', cancel, {passive: true});
+  el.addEventListener('pointerleave', cancel, {passive: true});
+  el.addEventListener('contextmenu', (e) => {
+    if (Date.now() < suppressCtxUntil) e.preventDefault();
+  });
 }
 
 function formatMsgHtml(raw) {
@@ -2710,16 +2738,14 @@ function addMsg(role, who, text, save = true, imageUrl = null) {
   const displayWho = role === 'hera' ? HERA_CHAT_LABEL : who;
   const whoCls = role === 'hera' ? ' class="hera-tag" dir="ltr"' : '';
   const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" alt="HERA.OS" onerror="this.src='${LOGO_SRC}'">` : '';
-  const copyBtn = `<button class="mini-btn msg-copy-btn" data-copy="1" title="نسخ النص" style="padding:2px 7px;font-size:11px">📋</button>`;
   const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="padding:2px 7px;font-size:11px">🔊</button>` : '';
-  const actionsHtml = `<div class="msg-actions">${copyBtn}${playBtn}</div>`;
+  const actionsHtml = playBtn ? `<div class="msg-actions">${playBtn}</div>` : '';
   div.innerHTML = `<div class="msg-head">${av}<span${whoCls}>${esc(displayWho)}</span>${actionsHtml}</div><div class="msg-body">${formatMsgHtml(text)}</div>`;
   const avImg = div.querySelector('.msg-head img');
   if (avImg) avImg.onclick = () => { if (typeof openLightbox === 'function') openLightbox(avImg.src, HERA_CHAT_LABEL); };
-  const cb = div.querySelector('[data-copy]');
-  if (cb) cb.onclick = () => copyMsgText(text, cb);
   const sb = div.querySelector('[data-say]');
   if (sb) sb.onclick = () => speakReply(text, true);
+  bindLongPressCopy(div, text);
   if (save) { hideSessionBanner(); touchLastActive(); }
   if (typeof imageUrl === 'string' && (imageUrl.startsWith('data:image/') || imageUrl.startsWith('https://'))) {
     attachImageToBubble(div, imageUrl, {role, caption: text});
