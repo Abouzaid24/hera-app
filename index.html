@@ -150,7 +150,14 @@ body{
 .msg-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .msg-head img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;border:1.5px solid var(--gold);box-shadow:0 0 12px rgba(230,162,76,.34);flex-shrink:0;cursor:pointer}
 .msg-head span{font-size:13px;font-weight:700;color:var(--gold)}
-.msg-head span.hera-tag{font-size:15px;font-weight:800;letter-spacing:.6px;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;color:var(--gold);text-shadow:0 0 10px rgba(230,162,76,.32)}
+.msg-head span.hera-tag{font-size:14px;font-weight:800;letter-spacing:.5px;white-space:nowrap;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;color:var(--gold);text-shadow:0 0 10px rgba(230,162,76,.32)}
+.msg-actions{margin-right:auto;display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.msg-copy-btn.copied{color:var(--ok)!important;border-color:rgba(74,222,128,.55)!important}
+.msg-body{white-space:normal}
+.msg-body strong{color:#f7dcb0;font-weight:700}
+.msg-body em.msg-em{color:#e6c9d2;font-style:italic;opacity:.94}
+.msg-body code.msg-code{direction:ltr;unicode-bidi:isolate;display:inline-block;padding:1px 6px;margin:0 2px;border-radius:6px;background:rgba(230,162,76,.13);border:1px solid rgba(230,162,76,.3);color:#f6cf8a;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:12.5px}
+.msg-body pre.msg-pre{direction:ltr;text-align:left;overflow-x:auto;margin:7px 0;padding:9px 11px;border-radius:10px;background:rgba(8,5,10,.88);border:1px solid rgba(230,162,76,.26);font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:#f3e7d3;white-space:pre}
 .session-banner{position:relative;z-index:12;margin:6px 12px 2px;padding:8px 11px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(24,13,19,.92);border:1px solid rgba(230,162,76,.4);box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:12px;color:var(--text)}
 .session-banner[hidden]{display:none}
 .session-banner-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
@@ -2637,20 +2644,80 @@ function checkInactivityReset() {
   return false;
 }
 
+async function copyMsgText(rawText, btn) {
+  const val = String(rawText || '');
+  if (!val) return;
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(val);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;top:-999px;left:-999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch {}
+  }
+  if (ok) {
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = '✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+    }
+    if (typeof toast === 'function') toast('تم نسخ النص 📋');
+  } else if (typeof toast === 'function') {
+    toast('تعذّر نسخ النص على هذا المتصفح.');
+  }
+}
+
+function formatMsgHtml(raw) {
+  const blocks = [];
+  const stash = (h) => { const idx = blocks.length; blocks.push(h); return `\u0000B${idx}\u0000`; };
+  let s = esc(String(raw ?? '')).replace(/\r\n?/g, '\n');
+  s = s.replace(/```(?:[a-zA-Z0-9_+-]+)?\n?([\s\S]*?)```/g, (_, code) =>
+    stash(`<pre class="msg-pre"><code>${code.replace(/^\n|\n$/g, '')}</code></pre>`)
+  );
+  s = s.replace(/`([^`\n]+)`/g, (_, code) =>
+    stash(`<code class="msg-code" dir="ltr">${code}</code>`)
+  );
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, u) =>
+    stash(`<a class="hera-link" href="${u}" target="_blank" rel="noopener noreferrer">${lbl}</a>`)
+  );
+  s = s.replace(/(https?:\/\/[^\s<]+)/g, (u) => {
+    const cleanU = u.replace(/[.,)،!؟\]]+$/, '');
+    const trail = u.slice(cleanU.length);
+    return stash(`<a class="hera-link" href="${cleanU}" target="_blank" rel="noopener noreferrer">${cleanU}</a>`) + trail;
+  });
+  s = s.replace(/\*\*([^\n*][\s\S]*?[^\n*]|[^\n*])\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[\s(\[«"'،])\*([^\s*][^\n*]*?[^\s*]|[^\s*])\*(?=$|[\s)\]»"'.,!؟:;،])/gm, '$1<em class="msg-em">$2</em>');
+  s = s.replace(/^\s*[-*]\s+/gm, '• ');
+  s = s.replace(/\n/g, '<br>');
+  s = s.replace(/\u0000B(\d+)\u0000/g, (_, i) => blocks[Number(i)] || '');
+  return s;
+}
+
 function addMsg(role, who, text, save = true, imageUrl = null) {
   const div = document.createElement('div'); div.className = 'msg ' + role;
   const displayWho = role === 'hera' ? HERA_CHAT_LABEL : who;
   const whoCls = role === 'hera' ? ' class="hera-tag" dir="ltr"' : '';
   const av = role === 'hera' ? `<img src="${esc(state.portraitSrc)}" alt="HERA.OS" onerror="this.src='${LOGO_SRC}'">` : '';
-  const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="margin-right:auto;padding:2px 7px;font-size:11px">🔊</button>` : '';
-  const linkifyEsc = (raw) => esc(raw).replace(/(https?:\/\/[^\s<]+)/g, (u) => {
-    const cleanU = u.replace(/[.,)،!؟\]]+$/, '');
-    const trail = u.slice(cleanU.length);
-    return `<a class="hera-link" href="${cleanU}" target="_blank" rel="noopener noreferrer">${cleanU}</a>${trail}`;
-  });
-  div.innerHTML = `<div class="msg-head">${av}<span${whoCls}>${esc(displayWho)}</span>${playBtn}</div><div>${linkifyEsc(text)}</div>`;
+  const copyBtn = `<button class="mini-btn msg-copy-btn" data-copy="1" title="نسخ النص" style="padding:2px 7px;font-size:11px">📋</button>`;
+  const playBtn = (role === 'hera' && save) ? `<button class="mini-btn" data-say="1" title="استماع بصوت هيرا" style="padding:2px 7px;font-size:11px">🔊</button>` : '';
+  const actionsHtml = `<div class="msg-actions">${copyBtn}${playBtn}</div>`;
+  div.innerHTML = `<div class="msg-head">${av}<span${whoCls}>${esc(displayWho)}</span>${actionsHtml}</div><div class="msg-body">${formatMsgHtml(text)}</div>`;
   const avImg = div.querySelector('.msg-head img');
   if (avImg) avImg.onclick = () => { if (typeof openLightbox === 'function') openLightbox(avImg.src, HERA_CHAT_LABEL); };
+  const cb = div.querySelector('[data-copy]');
+  if (cb) cb.onclick = () => copyMsgText(text, cb);
   const sb = div.querySelector('[data-say]');
   if (sb) sb.onclick = () => speakReply(text, true);
   if (save) { hideSessionBanner(); touchLastActive(); }
@@ -5801,12 +5868,16 @@ if ("serviceWorker" in navigator) {
     }
     _setBusy(true);
     errEl.textContent = 'جارٍ التحقق...';
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tmr = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
     try {
       const r = await fetch(base + '/api/chat/unlock', {
         method: 'POST',
         headers: _hdrs({'Content-Type': 'application/json'}),
-        body: JSON.stringify({pin})
+        body: JSON.stringify({pin}),
+        signal: ctrl ? ctrl.signal : undefined
       });
+      if (tmr) clearTimeout(tmr);
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.ok) {
         _setBusy(false);
@@ -5816,6 +5887,16 @@ if ("serviceWorker" in navigator) {
         return;
       }
       _setBusy(false);
+      if (r.status === 401) {
+        pin = ''; _renderDots();
+        errEl.textContent = 'التوكن غير متطابق مع السيرفر — راجع الإعدادات.';
+        return;
+      }
+      if (r.status >= 500 || (r.status !== 403 && !data.message)) {
+        pin = ''; _renderDots();
+        errEl.textContent = 'السيرفر يعيد التشغيل أو غير متاح مؤقتاً — أعد المحاولة بعد ثوانٍ.';
+        return;
+      }
       dotsEl.classList.add('error', 'shake');
       errEl.textContent = data.message || 'الرمز غير صحيح — العرين مغلق.';
       localPinFails += 1;
@@ -5833,10 +5914,13 @@ if ("serviceWorker" in navigator) {
         }, 420);
       }
     } catch (e) {
+      if (tmr) clearTimeout(tmr);
       _setBusy(false);
       pin = '';
       _renderDots();
-      errEl.textContent = 'تعذّر الاتصال بالسيرفر، أعد المحاولة بعد لحظات.';
+      errEl.textContent = (e && e.name === 'AbortError')
+        ? 'انتهت مهلة التحقق — تحقق من الشبكة وأعد المحاولة.'
+        : 'تعذّر الاتصال بالسيرفر، أعد المحاولة بعد لحظات.';
     }
   }
 
@@ -5859,7 +5943,8 @@ if ("serviceWorker" in navigator) {
 
   window.addEventListener('keydown', (e) => {
     if (!overlay.classList.contains('active')) return;
-    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
+    const normKey = e.key.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
+    if (/^[0-9]$/.test(normKey)) { e.preventDefault(); handleKey(normKey); }
     else if (e.key === 'Backspace') { e.preventDefault(); handleKey('del'); }
     else if (e.key === 'Escape') { e.preventDefault(); handleKey('clr'); }
   });
@@ -5873,7 +5958,9 @@ if ("serviceWorker" in navigator) {
       const st = await r.json().catch(() => ({}));
       if (typeof st.intruder_guard === 'boolean') renderGuardUI(st.intruder_guard);
       if (st.locked) {
-        showLock(st.reason || 'intruder');
+        if (!overlay.classList.contains('active')) {
+          showLock(st.reason || 'intruder');
+        }
         if (st.cooldown_sec > 0) startCooldown(st.cooldown_sec);
       }
     } catch {}
