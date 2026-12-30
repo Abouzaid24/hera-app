@@ -158,6 +158,9 @@ body{
 .chibi-ward-bar .chibi-ward-status{margin-right:auto;font-size:11px;color:var(--muted)}
 .mini-btn.chibi-btn.on{background:rgba(196,43,78,.28);border-color:rgba(230,162,76,.75);color:#ffe4b5}
 .mini-btn.chibi-btn.soon{opacity:.78}
+.w-card .w-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.w-card .w-actions:not(:has(.chibi-btn)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.w-card .w-actions .mini-btn{width:100%;min-height:32px;padding:5px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box}
 .msg-body strong{color:#f7dcb0;font-weight:700}
 .msg-body em.msg-em{color:#e6c9d2;font-style:italic;opacity:.94}
 .msg-body code.msg-code{direction:ltr;unicode-bidi:isolate;display:inline-block;padding:1px 6px;margin:0 2px;border-radius:6px;background:rgba(230,162,76,.13);border:1px solid rgba(230,162,76,.3);color:#f6cf8a;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:12.5px}
@@ -6941,6 +6944,20 @@ if ("serviceWorker" in navigator) {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-5px) rotate(-1deg); }
   75% { transform: translateX(5px) rotate(1deg); }
+}
+#hera-chibi-dock .hc-bubble{
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;
+  max-height:none!important;
+  width:max-content;
+  max-width:min(250px,calc(100vw - 24px))!important;
+  padding:7px 12px!important;
+  border-radius:14px!important;
+  line-height:1.5!important;
+  text-align:center;
+  overflow-wrap:break-word;
 }
 </style>
 
