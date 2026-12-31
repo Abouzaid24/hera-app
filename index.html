@@ -7041,7 +7041,7 @@ if ("serviceWorker" in navigator) {
   position: absolute;
   inset: -7px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255,70,100,.0);
+  border: 1.5px solid rgba(255,70,100,0);
   pointer-events: none;
   transition: border-color .15s, transform .15s;
 }
@@ -7084,7 +7084,7 @@ if ("serviceWorker" in navigator) {
   100% { margin-left: 0; margin-top: 0; }
 }
 
-/* مشهد صحوة القمر القرمزي (5 ثوانٍ) */
+/* مشهد صحوة القمر القرمزي (5 ثوانٍ - 6 لقطات متسلسلة) */
 #hcCrimsonMoonOverlay {
   position: fixed;
   inset: 0;
@@ -7096,9 +7096,9 @@ if ("serviceWorker" in navigator) {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 16%, rgba(210,18,52,.52) 0%, rgba(110,8,28,.76) 36%, rgba(18,3,8,.92) 78%, rgba(8,1,4,.96) 100%);
+    radial-gradient(circle at 50% 15%, rgba(205,18,52,.54) 0%, rgba(104,7,26,.80) 36%, rgba(16,3,7,.93) 76%, rgba(7,1,4,.97) 100%);
   opacity: 0;
-  transition: opacity .38s ease;
+  transition: opacity .34s ease;
 }
 #hcCrimsonMoonOverlay.active {
   display: flex;
@@ -7108,43 +7108,71 @@ if ("serviceWorker" in navigator) {
   position: absolute;
   inset: -15%;
   background:
-    radial-gradient(circle at 50% 56%, rgba(235,28,68,.55) 0%, rgba(180,12,42,.24) 34%, transparent 64%),
-    conic-gradient(from 0deg at 50% 58%, transparent 0deg, rgba(255,60,90,.16) 24deg, transparent 52deg, rgba(235,170,80,.14) 90deg, transparent 130deg, rgba(255,40,80,.18) 180deg, transparent 225deg, rgba(235,170,80,.14) 280deg, transparent 360deg);
+    radial-gradient(circle at 50% 54%, rgba(235,28,68,.52) 0%, rgba(175,12,42,.22) 34%, transparent 64%),
+    conic-gradient(from 0deg at 50% 56%, transparent 0deg, rgba(255,60,90,.16) 24deg, transparent 52deg, rgba(235,170,80,.14) 90deg, transparent 130deg, rgba(255,40,80,.18) 180deg, transparent 225deg, rgba(235,170,80,.14) 280deg, transparent 360deg);
   animation: hc-cm-spin 9s linear infinite, hc-cm-breath 1.6s ease-in-out infinite alternate;
   mix-blend-mode: screen;
+  transition: filter .3s ease;
 }
+#hcCrimsonMoonOverlay.wolf-surge .hc-cm-aura {
+  filter: brightness(1.38) saturate(1.25);
+}
+#hcCrimsonMoonOverlay.overload-mode .hc-cm-aura {
+  filter: brightness(1.55) hue-rotate(8deg);
+}
+
+/* قمر قرمزي بتضاريس ناعمة وهالة خسوف */
 #hcCrimsonMoonOverlay .hc-cm-moon {
   position: absolute;
-  top: max(18px, env(safe-area-inset-top, 18px));
+  top: max(16px, env(safe-area-inset-top, 16px));
   left: 50%;
-  width: min(142px, 34vw);
-  height: min(142px, 34vw);
-  transform: translate(-50%, -140px) scale(.6);
+  width: min(136px, 33vw);
+  height: min(136px, 33vw);
+  transform: translate(-50%, -140px) scale(.62);
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 32%, #ff7b8a 0%, #dc143c 38%, #8f0822 76%, #4a0210 100%);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,212,188,.55) 0%, rgba(255,112,126,.34) 26%, transparent 56%),
+    radial-gradient(circle at 65% 68%, rgba(52,2,12,.58) 0%, transparent 58%),
+    radial-gradient(circle at 46% 42%, #e62646 0%, #b50c2b 48%, #6d0418 82%, #3a010c 100%);
   box-shadow:
-    0 0 32px rgba(255,36,76,.95),
-    0 0 85px rgba(210,16,52,.78),
-    0 0 150px rgba(170,8,38,.55),
-    inset -14px -16px 28px rgba(40,0,10,.65);
+    0 0 22px rgba(255,95,110,.65),
+    0 0 58px rgba(220,18,54,.82),
+    0 0 125px rgba(165,8,38,.58),
+    inset 6px 8px 18px rgba(255,190,170,.24),
+    inset -18px -20px 34px rgba(32,0,8,.78);
   opacity: 0;
-  transition: transform .85s cubic-bezier(.18,.89,.32,1.15), opacity .7s ease;
+  transition: transform .82s cubic-bezier(.18,.89,.32,1.12), opacity .65s ease;
 }
 #hcCrimsonMoonOverlay.active .hc-cm-moon {
   transform: translate(-50%, 0) scale(1);
   opacity: 1;
 }
+#hcCrimsonMoonOverlay .hc-cm-moon::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,70,96,.38) 54%, rgba(235,168,84,.24) 68%, transparent 78%);
+  filter: blur(7px);
+  animation: hc-cm-moon-corona 2.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
 #hcCrimsonMoonOverlay .hc-cm-moon::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 2px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 28% 42%, rgba(80,0,18,.32) 0 11%, transparent 13%),
-    radial-gradient(circle at 64% 30%, rgba(75,0,16,.26) 0 15%, transparent 18%),
-    radial-gradient(circle at 58% 66%, rgba(65,0,14,.30) 0 18%, transparent 21%),
-    radial-gradient(circle at 34% 72%, rgba(90,0,20,.22) 0 9%, transparent 11%);
+    radial-gradient(ellipse 38% 26% at 34% 36%, rgba(62,4,16,.34) 0%, rgba(62,4,16,.12) 55%, transparent 100%),
+    radial-gradient(ellipse 44% 32% at 64% 46%, rgba(54,3,14,.30) 0%, rgba(54,3,14,.10) 58%, transparent 100%),
+    radial-gradient(ellipse 32% 24% at 46% 68%, rgba(48,2,12,.36) 0%, transparent 100%),
+    radial-gradient(ellipse 26% 18% at 24% 62%, rgba(72,6,20,.24) 0%, transparent 100%),
+    radial-gradient(circle at 72% 24%, rgba(255,220,196,.18) 0%, transparent 45%);
+  filter: blur(4px);
+  opacity: .9;
+  mix-blend-mode: multiply;
 }
+
 #hcCrimsonMoonOverlay .hc-cm-embers {
   position: absolute;
   inset: 0;
@@ -7156,51 +7184,65 @@ if ("serviceWorker" in navigator) {
     radial-gradient(2.5px 2.5px at 84% 86%, rgba(255,190,100,.95), transparent),
     radial-gradient(2px 2px at 22% 45%, rgba(255,95,120,.85), transparent),
     radial-gradient(2.5px 2.5px at 78% 42%, rgba(255,205,120,.9), transparent);
-  animation: hc-cm-embers 2.4s linear infinite;
+  animation: hc-cm-embers 2.2s linear infinite;
 }
+
 #hcCrimsonMoonOverlay .hc-cm-hero {
   position: relative;
   z-index: 3;
-  margin-top: min(105px, 16vh);
-  max-height: 66vh;
-  max-width: 88vw;
+  margin-top: min(102px, 15vh);
+  width: min(92vw, 460px);
+  height: min(62vh, 470px);
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: scale(.32) translateY(65px);
+  transform: scale(.36) translateY(60px);
   opacity: 0;
-  transition: transform .65s cubic-bezier(.16,1,.3,1), opacity .45s ease;
+  transition: transform .55s cubic-bezier(.16,1,.3,1), opacity .38s ease;
 }
 #hcCrimsonMoonOverlay.active .hc-cm-hero {
   transform: scale(1) translateY(0);
   opacity: 1;
 }
-#hcCrimsonMoonOverlay .hc-cm-hero img {
-  max-height: 64vh;
-  max-width: 86vw;
-  object-fit: contain;
-  filter: drop-shadow(0 0 22px rgba(235,24,62,.95)) drop-shadow(0 0 46px rgba(230,162,76,.45));
-  animation: hc-cm-float 2.2s ease-in-out infinite alternate;
+#hcCrimsonMoonOverlay.wolf-surge .hc-cm-hero {
+  transform: scale(1.06) translateY(-4px);
 }
-#hcCrimsonMoonOverlay .hc-cm-hero img.is-fallback {
-  width: min(310px, 78vw);
-  height: min(440px, 58vh);
-  object-fit: cover;
-  border-radius: 36% 36% 24% 24% / 24% 24% 18% 18%;
-  border: 2px solid rgba(235,168,84,.82);
-  box-shadow: 0 0 40px rgba(220,20,56,.9), 0 0 90px rgba(175,12,42,.65);
-  -webkit-mask-image: radial-gradient(ellipse 84% 88% at 50% 48%, #000 66%, transparent 100%);
-  mask-image: radial-gradient(ellipse 84% 88% at 50% 48%, #000 66%, transparent 100%);
+#hcCrimsonMoonOverlay.overload-mode .hc-cm-hero {
+  animation: hc-cm-overload-shake .16s linear infinite;
+}
+#hcCrimsonMoonOverlay.brace-mode .hc-cm-hero {
+  animation: hc-cm-brace-shake .09s linear infinite;
+}
+#hcCrimsonMoonOverlay .hc-cm-hero img.hc-cm-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity .17s ease;
+  filter: drop-shadow(0 0 20px rgba(235,24,62,.92)) drop-shadow(0 0 42px rgba(230,162,76,.42));
+  animation: hc-cm-float 2.2s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+#hcCrimsonMoonOverlay .hc-cm-hero img.hc-cm-frame.on {
+  opacity: 1;
+}
+#hcCrimsonMoonOverlay.wolf-surge .hc-cm-hero img.hc-cm-frame.on {
+  filter: drop-shadow(0 0 28px rgba(255,40,75,1)) drop-shadow(0 0 58px rgba(255,180,85,.65));
+}
+#hcCrimsonMoonOverlay.brace-mode .hc-cm-hero img.hc-cm-frame.on {
+  filter: drop-shadow(0 0 32px rgba(255,200,90,1)) drop-shadow(0 0 64px rgba(255,40,75,1));
 }
 #hcCrimsonMoonOverlay .hc-cm-caption {
   position: relative;
   z-index: 4;
-  margin-top: 12px;
-  max-width: min(330px, 88vw);
+  margin-top: 10px;
+  max-width: min(335px, 88vw);
   padding: 9px 16px;
   border-radius: 16px;
-  background: rgba(24,5,11,.84);
-  border: 1.5px solid rgba(235,162,78,.78);
+  background: rgba(24,5,11,.86);
+  border: 1.5px solid rgba(235,162,78,.8);
   color: #ffe8d6;
   font-size: 13.5px;
   line-height: 1.55;
@@ -7208,11 +7250,16 @@ if ("serviceWorker" in navigator) {
   box-shadow: 0 8px 28px rgba(0,0,0,.65), 0 0 20px rgba(220,24,60,.45);
   transform: translateY(18px);
   opacity: 0;
-  transition: transform .5s ease .25s, opacity .45s ease .25s;
+  transition: transform .42s ease .18s, opacity .38s ease .18s, border-color .2s ease;
 }
 #hcCrimsonMoonOverlay.active .hc-cm-caption {
   transform: translateY(0);
   opacity: 1;
+}
+#hcCrimsonMoonOverlay.overload-mode .hc-cm-caption,
+#hcCrimsonMoonOverlay.brace-mode .hc-cm-caption {
+  border-color: rgba(255,95,110,.95);
+  box-shadow: 0 8px 28px rgba(0,0,0,.7), 0 0 28px rgba(255,60,90,.75);
 }
 #hcCrimsonMoonOverlay .hc-cm-flash,
 #hcCrimsonMoonOverlay .hc-cm-shock {
@@ -7244,14 +7291,27 @@ if ("serviceWorker" in navigator) {
   animation: hc-cm-boom-ring .48s cubic-bezier(.1,.8,.2,1) forwards;
 }
 #hcCrimsonMoonOverlay.exploding .hc-cm-hero {
-  transform: scale(1.25);
+  transform: scale(1.24);
   opacity: 0;
-  transition: transform .24s ease-in, opacity .22s ease-in;
+  transition: transform .22s ease-in, opacity .20s ease-in;
 }
 
 @keyframes hc-cm-spin { to { transform: rotate(360deg); } }
-@keyframes hc-cm-breath { from { opacity: .72; transform: scale(.96); } to { opacity: 1; transform: scale(1.06); } }
-@keyframes hc-cm-float { from { transform: translateY(0) scale(1); } to { transform: translateY(-9px) scale(1.03); } }
+@keyframes hc-cm-breath { from { opacity: .74; transform: scale(.96); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes hc-cm-moon-corona { from { opacity: .68; transform: scale(.96); } to { opacity: 1; transform: scale(1.07); } }
+@keyframes hc-cm-float { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+@keyframes hc-cm-overload-shake {
+  0%,100% { transform: translate(0, 0) scale(1.02); }
+  25% { transform: translate(-3px, 2px) scale(1.02); }
+  50% { transform: translate(3px, -2px) scale(1.02); }
+  75% { transform: translate(-2px, -2px) scale(1.02); }
+}
+@keyframes hc-cm-brace-shake {
+  0%,100% { transform: translate(0, 0) scale(1.04); }
+  25% { transform: translate(-6px, 4px) scale(1.05); }
+  50% { transform: translate(6px, -4px) scale(1.04); }
+  75% { transform: translate(-5px, -3px) scale(1.05); }
+}
 @keyframes hc-cm-embers {
   0% { transform: translateY(18px); opacity: .2; }
   40% { opacity: 1; }
@@ -7305,7 +7365,8 @@ if ("serviceWorker" in navigator) {
   <div class="hc-cm-embers"></div>
   <div class="hc-cm-moon"></div>
   <div class="hc-cm-hero">
-    <img id="hcCmHeroImg" src="./assets/chibi/awakened_hera.webp" alt="هيرا القمر القرمزي" draggable="false" />
+    <img id="hcCmHeroA" class="hc-cm-frame on" src="./assets/chibi/awakened_1.webp" alt="هيرا القمر القرمزي" draggable="false" />
+    <img id="hcCmHeroB" class="hc-cm-frame" src="./assets/chibi/awakened_2.webp" alt="هيرا القمر القرمزي" draggable="false" />
   </div>
   <div class="hc-cm-caption" id="hcCmCaption"></div>
   <div class="hc-cm-shock"></div>
@@ -8962,11 +9023,37 @@ if ("serviceWorker" in navigator) {
   const appleImg = document.getElementById('hcAppleImg');
   const appleBtn = document.getElementById('hcAppleBtn');
   const overlay = document.getElementById('hcCrimsonMoonOverlay');
-  const heroImg = document.getElementById('hcCmHeroImg');
+  const heroA = document.getElementById('hcCmHeroA');
+  const heroB = document.getElementById('hcCmHeroB');
   const captionEl = document.getElementById('hcCmCaption');
-  if (!appleEl || !appleBtn || !overlay) return;
+  if (!appleEl || !appleBtn || !overlay || !heroA || !heroB) return;
 
-  // Fallback تلقائي لصورة التفاحة إن لم تُرفع بعد
+  const FRAMES = [
+    './assets/chibi/awakened_1.webp',
+    './assets/chibi/awakened_2.webp',
+    './assets/chibi/awakened_3.webp',
+    './assets/chibi/awakened_4.webp',
+    './assets/chibi/awakened_5.webp',
+    './assets/chibi/awakened_6.webp'
+  ];
+  const FALLBACK_HERO = './assets/chibi/awakened_hera.webp';
+
+  let preloaded = false;
+  const preloadCache = [];
+  const preloadAwakened = () => {
+    if (preloaded) return;
+    preloaded = true;
+    ['./assets/chibi/crimson_apple.webp', ...FRAMES, FALLBACK_HERO].forEach((src) => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = src;
+      if (im.decode) im.decode().catch(() => {});
+      preloadCache.push(im);
+    });
+  };
+  // تحميل مسبق هادئ بعد ثانية ونصف من فتح التطبيق لضمان ظهور أول صحوة بلا تأخير
+  setTimeout(preloadAwakened, 1500);
+
   appleImg.onerror = () => {
     appleImg.onerror = null;
     appleImg.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -8978,12 +9065,11 @@ if ("serviceWorker" in navigator) {
     );
   };
 
-  // Fallback تلقائي لصورة هيرا البالغة إلى Guardian إن لم توجد awakened_hera.webp
-  heroImg.onerror = () => {
-    heroImg.onerror = null;
-    heroImg.classList.add('is-fallback');
-    heroImg.src = './assets/wardrobe/core_4_guardian_art.jpg';
-  };
+  [heroA, heroB].forEach((el) => {
+    el.onerror = () => {
+      if (!el.src.includes('awakened_hera.webp')) el.src = FALLBACK_HERO;
+    };
+  });
 
   const REPEL_LINES = [
     'توقفي مكانكِ أيتها التفاحة العنيدة! 🐺',
@@ -8996,6 +9082,11 @@ if ("serviceWorker" in navigator) {
     'قوّة التفاحة القرمزية! خمس ثوانٍ فقط وتكفي لترى هيبتي الحقيقية 🐺',
     'أخيراً تحررتُ من ذلك القالب الصغير... انحنِ أمام الذئبة القرمزية! 🌕'
   ];
+  const OVERLOAD_LINES = [
+    'لحظة... طاقة التفاحة زادت عن الحد!! 😳⚡',
+    'مهلاً مهلاً! لماذا تشتعل بهذه القوة؟! 🐺⚡',
+    'توقفي أيتها التفاحة... لن أحتمل كل هذا!! 😳'
+  ];
   const AFTER_LINES = [
     'بوووم!! كانت جرعة تفاح أقوى مما احتملت... لم ترَ شيئاً! 💫',
     'أوه... رأسي يدور... التفاحة انفجرت من فرط هيبتي! 💫',
@@ -9004,12 +9095,38 @@ if ("serviceWorker" in navigator) {
 
   const SIZE = 54, HALF = 27, PAD = 14;
   let active = false;
-  let phase = 'idle'; // idle | struggle | awakened | explode
+  let phase = 'idle';
   let x = 40, y = 120, vx = 0, vy = 0;
   let dragging = false, pointerId = null;
   let px = 0, py = 0, lastPtrX = 0, lastPtrY = 0, lastPtrT = 0;
   let holdPushMs = 0, thrownUntil = 0, cooldownUntil = 0;
   let lastLineAt = 0, lastVibAt = 0, rafId = 0, lastFrame = 0;
+  let activeLayer = 'A';
+  let seqTimers = [];
+
+  const clearSeqTimers = () => {
+    seqTimers.forEach((id) => clearTimeout(id));
+    seqTimers = [];
+  };
+  const later = (fn, ms) => {
+    const id = setTimeout(fn, ms);
+    seqTimers.push(id);
+    return id;
+  };
+
+  const showFrame = (idx) => {
+    const src = FRAMES[idx] || FALLBACK_HERO;
+    const incoming = activeLayer === 'A' ? heroB : heroA;
+    const outgoing = activeLayer === 'A' ? heroA : heroB;
+    incoming.src = src;
+    incoming.classList.add('on');
+    outgoing.classList.remove('on');
+    activeLayer = activeLayer === 'A' ? 'B' : 'A';
+  };
+
+  const resetStageClasses = () => {
+    overlay.classList.remove('wolf-surge', 'overload-mode', 'brace-mode', 'exploding');
+  };
 
   const getApi = () => window.__hcApi || null;
   const getDock = () => (getApi()?.dock) || document.getElementById('hera-chibi-dock');
@@ -9051,6 +9168,8 @@ if ("serviceWorker" in navigator) {
 
   const triggerAwakening = () => {
     if (phase !== 'idle') return;
+    preloadAwakened();
+    clearSeqTimers();
     phase = 'struggle';
     dragging = false;
     holdPushMs = 0;
@@ -9062,8 +9181,14 @@ if ("serviceWorker" in navigator) {
     if (api) api.setState('poked', { force: true, lockMs: 1300, say: 'أمسكتُ بها أخيراً...!! ما هذه الطاقة؟!', sayMs: 1200 });
     try { navigator.vibrate?.([25, 40, 35, 35, 65]); } catch (_) {}
 
-    // 1) مقاومة لمدة ثانية واحدة قبل الصحوة
-    setTimeout(() => {
+    // تهيئة أول لقطتين مسبقاً في طبقتي العرض
+    heroA.src = FRAMES[0];
+    heroA.classList.add('on');
+    heroB.src = FRAMES[1];
+    heroB.classList.remove('on');
+    activeLayer = 'A';
+
+    later(() => {
       if (!active) return;
       phase = 'awakened';
       appleEl.classList.remove('active', 'struggling');
@@ -9071,22 +9196,58 @@ if ("serviceWorker" in navigator) {
         dock.classList.remove('hc-apple-struggle');
         dock.classList.add('hc-awakened-hide');
       }
+      resetStageClasses();
       captionEl.textContent = AWAKEN_LINES[Math.floor(Math.random() * AWAKEN_LINES.length)];
-      overlay.classList.remove('exploding');
       overlay.classList.add('active');
-      try { navigator.vibrate?.([70, 40, 110]); } catch (_) {}
+      try { navigator.vibrate?.([60, 35, 95]); } catch (_) {}
 
-      // 2) بقاء هيرا البالغة تحت القمر القرمزي لمدة 5 ثوانٍ بالضبط ثم الانفجار
-      setTimeout(() => {
+      // تسلسل الـ 6 لقطات خلال 5 ثوانٍ بالضبط
+      // 0.00s -> اللقطة 1 (اشتعال الصحوة) معروضة بالفعل
+      later(() => {
+        if (phase !== 'awakened') return;
+        showFrame(1); // 0.75s -> اللقطة 2 (الوقفة المتعالية)
+      }, 750);
+
+      later(() => {
+        if (phase !== 'awakened') return;
+        showFrame(2); // 1.55s -> اللقطة 3 (استحضار الذئب الطيفي)
+        overlay.classList.add('wolf-surge');
+        try { navigator.vibrate?.([40, 25, 55]); } catch (_) {}
+      }, 1550);
+
+      later(() => {
+        if (phase !== 'awakened') return;
+        overlay.classList.remove('wolf-surge');
+        showFrame(3); // 2.55s -> اللقطة 4 (ذروة القمر القرمزي)
+      }, 2550);
+
+      later(() => {
+        if (phase !== 'awakened') return;
+        showFrame(4); // 3.45s -> اللقطة 5 (ارتباك فرط الطاقة الكوميدي!)
+        overlay.classList.add('overload-mode');
+        captionEl.textContent = OVERLOAD_LINES[Math.floor(Math.random() * OVERLOAD_LINES.length)];
+        try { navigator.vibrate?.([22, 30, 28]); } catch (_) {}
+      }, 3450);
+
+      later(() => {
+        if (phase !== 'awakened') return;
+        overlay.classList.remove('overload-mode');
+        overlay.classList.add('brace-mode');
+        showFrame(5); // 4.30s -> اللقطة 6 (الاحتماء قبل الانفجار)
+        try { navigator.vibrate?.([35, 20, 60]); } catch (_) {}
+      }, 4300);
+
+      // 5.00s -> الانفجار وعودة الصغيرة دائخة
+      later(() => {
         phase = 'explode';
+        overlay.classList.remove('wolf-surge', 'overload-mode', 'brace-mode');
         overlay.classList.add('exploding');
-        try { navigator.vibrate?.([90, 30, 140]); } catch (_) {}
+        try { navigator.vibrate?.([95, 30, 145]); } catch (_) {}
 
-        setTimeout(() => {
+        later(() => {
           overlay.classList.remove('active', 'exploding');
           if (dock) dock.classList.remove('hc-awakened-hide');
 
-          // عودة الشبي دائخة مع طيران التفاحة بعيداً عنها
           const c = getChibiCenter();
           if (active) {
             if (c) {
@@ -9107,7 +9268,7 @@ if ("serviceWorker" in navigator) {
           phase = 'idle';
         }, 420);
       }, 5000);
-    }, 1050);
+    }, 1000);
   };
 
   const step = (now) => {
@@ -9135,7 +9296,6 @@ if ("serviceWorker" in navigator) {
           if (dist < 155) {
             repelling = true;
             const ratio = (155 - dist) / 155;
-            // مقاومة مغناطيسية + ارتجاف ملموس عند دفعها نحو هيرا
             const pushBack = ratio * 30;
             const jitter = ratio * 4.5;
             tx += (dx / dist) * pushBack + (Math.random() - 0.5) * jitter * 2;
@@ -9146,9 +9306,7 @@ if ("serviceWorker" in navigator) {
             }
             if (dist < 66) {
               holdPushMs += dt;
-              if (holdPushMs >= 420) {
-                triggerAwakening();
-              }
+              if (holdPushMs >= 420) triggerAwakening();
             } else {
               holdPushMs = Math.max(0, holdPushMs - dt * 0.7);
             }
@@ -9162,7 +9320,6 @@ if ("serviceWorker" in navigator) {
         clampPos();
         renderApple();
       } else {
-        // حركة حرة + تنافر الأقطاب المتشابهة
         let repelling = false;
         if (c && now > cooldownUntil) {
           const dx = acx - c.x, dy = acy - c.y;
@@ -9170,7 +9327,6 @@ if ("serviceWorker" in navigator) {
           const speed = Math.hypot(vx, vy);
           const isFastThrow = now < thrownUntil && speed > 6.5;
 
-          // إذا رماها المستخدم بقوة مباشرة نحوها تخترق الحاجز وتمسكها!
           if (isFastThrow && dist < 62) {
             triggerAwakening();
             rafId = requestAnimationFrame(step);
@@ -9185,14 +9341,12 @@ if ("serviceWorker" in navigator) {
             vx += ux * strength;
             vy += uy * strength;
 
-            // التفاف ذكي عند الحواف حتى لا تحاصر في زاوية ميتة
             const nearWall = x < PAD + 20 || x > window.innerWidth - SIZE - PAD - 20 || y < PAD + 20 || y > window.innerHeight - SIZE - PAD - 20;
             if (nearWall) {
               vx += -uy * 0.85;
               vy += ux * 0.85;
             }
 
-            // تذمّر هيرا عند مطاردتها للتفاحة
             const api = getApi();
             if (api && dist < 150 && now - lastLineAt > 5200 && api.getState() !== 'dizzy' && api.getState() !== 'fainted') {
               lastLineAt = now;
@@ -9218,6 +9372,8 @@ if ("serviceWorker" in navigator) {
     appleBtn.classList.toggle('hc-apple-on', active);
     appleBtn.textContent = active ? '🍎 إخفاء' : '🍎 تفاحة';
     if (active) {
+      preloadAwakened();
+      clearSeqTimers();
       phase = 'idle';
       spawnFarFromChibi();
       appleEl.classList.add('active');
@@ -9226,10 +9382,12 @@ if ("serviceWorker" in navigator) {
       lastFrame = 0;
       if (!rafId) rafId = requestAnimationFrame(step);
     } else {
+      clearSeqTimers();
       dragging = false;
       phase = 'idle';
       appleEl.classList.remove('active', 'dragging', 'repelling', 'struggling');
-      overlay.classList.remove('active', 'exploding');
+      resetStageClasses();
+      overlay.classList.remove('active');
       const dock = getDock();
       if (dock) dock.classList.remove('hc-apple-struggle', 'hc-awakened-hide');
     }
@@ -9276,7 +9434,6 @@ if ("serviceWorker" in navigator) {
     pointerId = null;
     holdPushMs = 0;
     appleEl.classList.remove('dragging');
-    // تقييد سرعة الرمي وتفعيل نافذة اختراق التنافر
     const sp = Math.hypot(vx, vy);
     if (sp > 24) { vx = (vx / sp) * 24; vy = (vy / sp) * 24; }
     if (sp > 5.5) thrownUntil = performance.now() + 780;
