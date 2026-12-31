@@ -2272,6 +2272,7 @@ function setMode(modeName) {
   document.querySelectorAll('#dockModes .dock-mbtn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
   if (state.modeSrcMap[m]) state.portraitSrc = state.modeSrcMap[m];
   renderModeArtGrid();
+  if (window.HeraChibi && typeof window.HeraChibi.onAppMode === 'function') window.HeraChibi.onAppMode(m);
 }
 
 function renderApples() {
@@ -7396,7 +7397,7 @@ if ("serviceWorker" in navigator) {
     'walk', 'bored', 'punch_icon', 'bonked', 'dizzy', 'fainted'
   ];
   const LS_KEY = 'hera_chibi_prefs_v1';
-  let prefs = { hidden: false, large: false, auto: true, left: null, top: null, outfitsEnabled: true, outfitId: null };
+  let prefs = { hidden: false, large: false, auto: true, left: null, top: null, outfitsEnabled: true, outfitId: null, focusAutoActive: false, preFocusOutfitId: null };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch {}
   if (typeof prefs.outfitsEnabled !== 'boolean') prefs.outfitsEnabled = true;
   const savePrefs = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(prefs)); } catch {} };
@@ -7454,6 +7455,10 @@ if ("serviceWorker" in navigator) {
     w_82e4109b13b9: [
       'الشراشيب تتمايل كلما قفزت... سأدور حول الشاشة لأجربها! 🌀',
       'أسود مطرّز بالأحمر... جاهزة للمغامرة!'
+    ],
+    w_3f0f9298957f: [
+      'رداء التركيز الذهبي جاهز... عيوني الذهبية تلتقط أدق التفاصيل الآن يا زيدون ✨',
+      'القلنسوة والسلاسل الذهبية... لنغلق الضوضاء وننجز العمل بتركيز كامل! 🐺✨'
     ]
   };
   const SAME_AS_BIG_QUIPS = [
@@ -8894,6 +8899,8 @@ if ("serviceWorker" in navigator) {
     }
     if (!outfitId) {
       prefs.outfitId = null;
+      prefs.focusAutoActive = false;
+      prefs.preFocusOutfitId = null;
       pendingStubborn = { id: null, until: 0 };
       savePrefs();
       syncOutfitImgs();
@@ -8945,6 +8952,8 @@ if ("serviceWorker" in navigator) {
     pendingStubborn = { id: null, until: 0 };
     outfitSwapTimes.push(now);
     prefs.outfitId = outfitId;
+    prefs.focusAutoActive = false;
+    prefs.preFocusOutfitId = null;
     savePrefs();
     preloadActiveOutfit();
     syncOutfitImgs();
@@ -8988,6 +8997,65 @@ if ("serviceWorker" in navigator) {
     return ok;
   }
 
+  const FOCUS_OUTFIT_ID = 'w_3f0f9298957f';
+  let lastAppMode = null;
+
+  function onAppMode(modeName, opts = {}) {
+    const m = String(modeName || '').trim();
+    if (!m) return false;
+    lastAppMode = m;
+    const isFocus = (m === 'Focus' || m.toLowerCase() === 'focus');
+    if (!prefs.outfitsEnabled) return false;
+
+    if (isFocus) {
+      const entry = outfitManifest && outfitManifest.outfits && outfitManifest.outfits[FOCUS_OUTFIT_ID];
+      if (!entry) return false;
+      if (prefs.outfitId === FOCUS_OUTFIT_ID) return false;
+      if (!prefs.focusAutoActive) {
+        prefs.preFocusOutfitId = prefs.outfitId || null;
+      }
+      prefs.focusAutoActive = true;
+      prefs.outfitId = FOCUS_OUTFIT_ID;
+      savePrefs();
+      preloadActiveOutfit();
+      syncOutfitImgs();
+      if (typeof syncChibiWardBar === 'function') { try { syncChibiWardBar(); } catch {} }
+      if (!opts.silent && !prefs.hidden) {
+        setState('focus_thinking', {
+          force: true,
+          lockMs: 3200,
+          say: pickOne(OUTFIT_QUIPS[FOCUS_OUTFIT_ID]),
+          sayMs: 4200
+        });
+      }
+      return true;
+    }
+
+    if (prefs.focusAutoActive) {
+      const prevId = prefs.preFocusOutfitId || null;
+      const validPrev = (prevId && outfitManifest && outfitManifest.outfits && outfitManifest.outfits[prevId]) ? prevId : null;
+      prefs.focusAutoActive = false;
+      prefs.preFocusOutfitId = null;
+      prefs.outfitId = validPrev;
+      savePrefs();
+      preloadActiveOutfit();
+      syncOutfitImgs();
+      if (typeof syncChibiWardBar === 'function') { try { syncChibiWardBar(); } catch {} }
+      if (!opts.silent && !prefs.hidden) {
+        setState('idle', {
+          force: true,
+          lockMs: 1800,
+          say: validPrev
+            ? 'انتهى نمط التركيز... عدتُ إلى ثوبي السابق يا زيدون 🐺✨'
+            : 'انتهى نمط التركيز... عدتُ إلى ثوبي الأصلي! 🐺',
+          sayMs: 3200
+        });
+      }
+      return true;
+    }
+    return false;
+  }
+
   window.HeraChibi = {
     setState,
     say,
@@ -8995,6 +9063,7 @@ if ("serviceWorker" in navigator) {
     setOutfitsEnabled,
     wearOutfit,
     pickMoodOutfit,
+    onAppMode,
     reloadOutfitsManifest: loadOutfitManifest,
     playBoredomDrama,
     toggleWake,
@@ -9013,6 +9082,10 @@ if ("serviceWorker" in navigator) {
       else setState('idle', { force: true });
     }
   };
+  Promise.resolve(loadOutfitManifest()).then(() => {
+    const bootMode = lastAppMode || (localStorage.getItem('hera_mode') || '').trim();
+    if (bootMode) onAppMode(bootMode, { silent: true });
+  }).catch(() => {});
 })();
 </script>
 <!-- HERA INDEPENDENT CHIBI MINI-AVATAR END -->

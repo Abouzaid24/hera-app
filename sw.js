@@ -1,4 +1,4 @@
-const CACHE_NAME = "hera-pwa-v47";
+const CACHE_NAME = "hera-pwa-v48";
 const CORE_ASSETS = [
   "./",
   "./index.html",
