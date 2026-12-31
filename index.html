@@ -7009,6 +7009,270 @@ if ("serviceWorker" in navigator) {
   75% { transform: translate(16px, -12px) rotate(48deg) scale(.95); opacity: .9; }
   100% { transform: translate(28px, 14px) rotate(85deg) scale(.75); opacity: 0; }
 }
+
+/* HERA_CRIMSON_APPLE_CSS */
+#hcCrimsonApple {
+  position: fixed;
+  left: 0; top: 0;
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9995;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  filter: drop-shadow(0 0 12px rgba(220,24,60,.85)) drop-shadow(0 4px 10px rgba(0,0,0,.7));
+}
+#hcCrimsonApple.active { display: flex; }
+#hcCrimsonApple.dragging { cursor: grabbing; filter: drop-shadow(0 0 18px rgba(255,55,90,1)) drop-shadow(0 0 28px rgba(230,162,76,.65)); }
+#hcCrimsonApple img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: hc-apple-bob 2.2s ease-in-out infinite;
+}
+#hcCrimsonApple.dragging img, #hcCrimsonApple.struggling img { animation: none; }
+#hcCrimsonApple .hc-apple-ring {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,70,100,.0);
+  pointer-events: none;
+  transition: border-color .15s, transform .15s;
+}
+#hcCrimsonApple.repelling .hc-apple-ring {
+  border-color: rgba(255,70,100,.85);
+  box-shadow: 0 0 16px rgba(255,45,85,.75), inset 0 0 10px rgba(255,180,100,.35);
+  animation: hc-mag-pulse .42s ease-out infinite;
+}
+#hcCrimsonApple.struggling {
+  animation: hc-apple-shake .11s linear infinite;
+}
+#hera-chibi-dock.hc-apple-struggle .hc-stage {
+  animation: hc-apple-shake .11s linear infinite;
+  filter: drop-shadow(0 0 18px rgba(230,24,60,.95));
+}
+#hera-chibi-dock.hc-awakened-hide {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity .25s ease;
+}
+#hcAppleBtn.hc-apple-on {
+  border-color: rgba(230,60,90,.9) !important;
+  background: rgba(168,20,52,.35) !important;
+  color: #ffd6de !important;
+}
+
+@keyframes hc-apple-bob {
+  0%,100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.04); }
+}
+@keyframes hc-mag-pulse {
+  0% { transform: scale(.92); opacity: .95; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+@keyframes hc-apple-shake {
+  0% { margin-left: -3px; margin-top: 2px; }
+  25% { margin-left: 3px; margin-top: -2px; }
+  50% { margin-left: -2px; margin-top: -3px; }
+  75% { margin-left: 3px; margin-top: 2px; }
+  100% { margin-left: 0; margin-top: 0; }
+}
+
+/* مشهد صحوة القمر القرمزي (5 ثوانٍ) */
+#hcCrimsonMoonOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(210,18,52,.52) 0%, rgba(110,8,28,.76) 36%, rgba(18,3,8,.92) 78%, rgba(8,1,4,.96) 100%);
+  opacity: 0;
+  transition: opacity .38s ease;
+}
+#hcCrimsonMoonOverlay.active {
+  display: flex;
+  opacity: 1;
+}
+#hcCrimsonMoonOverlay .hc-cm-aura {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(circle at 50% 56%, rgba(235,28,68,.55) 0%, rgba(180,12,42,.24) 34%, transparent 64%),
+    conic-gradient(from 0deg at 50% 58%, transparent 0deg, rgba(255,60,90,.16) 24deg, transparent 52deg, rgba(235,170,80,.14) 90deg, transparent 130deg, rgba(255,40,80,.18) 180deg, transparent 225deg, rgba(235,170,80,.14) 280deg, transparent 360deg);
+  animation: hc-cm-spin 9s linear infinite, hc-cm-breath 1.6s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+#hcCrimsonMoonOverlay .hc-cm-moon {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top, 18px));
+  left: 50%;
+  width: min(142px, 34vw);
+  height: min(142px, 34vw);
+  transform: translate(-50%, -140px) scale(.6);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #ff7b8a 0%, #dc143c 38%, #8f0822 76%, #4a0210 100%);
+  box-shadow:
+    0 0 32px rgba(255,36,76,.95),
+    0 0 85px rgba(210,16,52,.78),
+    0 0 150px rgba(170,8,38,.55),
+    inset -14px -16px 28px rgba(40,0,10,.65);
+  opacity: 0;
+  transition: transform .85s cubic-bezier(.18,.89,.32,1.15), opacity .7s ease;
+}
+#hcCrimsonMoonOverlay.active .hc-cm-moon {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+}
+#hcCrimsonMoonOverlay .hc-cm-moon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 28% 42%, rgba(80,0,18,.32) 0 11%, transparent 13%),
+    radial-gradient(circle at 64% 30%, rgba(75,0,16,.26) 0 15%, transparent 18%),
+    radial-gradient(circle at 58% 66%, rgba(65,0,14,.30) 0 18%, transparent 21%),
+    radial-gradient(circle at 34% 72%, rgba(90,0,20,.22) 0 9%, transparent 11%);
+}
+#hcCrimsonMoonOverlay .hc-cm-embers {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2.5px 2.5px at 15% 82%, rgba(255,196,110,.95), transparent),
+    radial-gradient(3px 3px at 32% 68%, rgba(255,70,100,.95), transparent),
+    radial-gradient(2px 2px at 48% 90%, rgba(255,220,150,.9), transparent),
+    radial-gradient(3px 3px at 68% 76%, rgba(255,60,95,.95), transparent),
+    radial-gradient(2.5px 2.5px at 84% 86%, rgba(255,190,100,.95), transparent),
+    radial-gradient(2px 2px at 22% 45%, rgba(255,95,120,.85), transparent),
+    radial-gradient(2.5px 2.5px at 78% 42%, rgba(255,205,120,.9), transparent);
+  animation: hc-cm-embers 2.4s linear infinite;
+}
+#hcCrimsonMoonOverlay .hc-cm-hero {
+  position: relative;
+  z-index: 3;
+  margin-top: min(105px, 16vh);
+  max-height: 66vh;
+  max-width: 88vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(.32) translateY(65px);
+  opacity: 0;
+  transition: transform .65s cubic-bezier(.16,1,.3,1), opacity .45s ease;
+}
+#hcCrimsonMoonOverlay.active .hc-cm-hero {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+#hcCrimsonMoonOverlay .hc-cm-hero img {
+  max-height: 64vh;
+  max-width: 86vw;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(235,24,62,.95)) drop-shadow(0 0 46px rgba(230,162,76,.45));
+  animation: hc-cm-float 2.2s ease-in-out infinite alternate;
+}
+#hcCrimsonMoonOverlay .hc-cm-hero img.is-fallback {
+  width: min(310px, 78vw);
+  height: min(440px, 58vh);
+  object-fit: cover;
+  border-radius: 36% 36% 24% 24% / 24% 24% 18% 18%;
+  border: 2px solid rgba(235,168,84,.82);
+  box-shadow: 0 0 40px rgba(220,20,56,.9), 0 0 90px rgba(175,12,42,.65);
+  -webkit-mask-image: radial-gradient(ellipse 84% 88% at 50% 48%, #000 66%, transparent 100%);
+  mask-image: radial-gradient(ellipse 84% 88% at 50% 48%, #000 66%, transparent 100%);
+}
+#hcCrimsonMoonOverlay .hc-cm-caption {
+  position: relative;
+  z-index: 4;
+  margin-top: 12px;
+  max-width: min(330px, 88vw);
+  padding: 9px 16px;
+  border-radius: 16px;
+  background: rgba(24,5,11,.84);
+  border: 1.5px solid rgba(235,162,78,.78);
+  color: #ffe8d6;
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(0,0,0,.65), 0 0 20px rgba(220,24,60,.45);
+  transform: translateY(18px);
+  opacity: 0;
+  transition: transform .5s ease .25s, opacity .45s ease .25s;
+}
+#hcCrimsonMoonOverlay.active .hc-cm-caption {
+  transform: translateY(0);
+  opacity: 1;
+}
+#hcCrimsonMoonOverlay .hc-cm-flash,
+#hcCrimsonMoonOverlay .hc-cm-shock {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+#hcCrimsonMoonOverlay .hc-cm-flash {
+  background: radial-gradient(circle at 50% 52%, #fff6f8 0%, #ff4769 38%, #a60828 75%, transparent 100%);
+}
+#hcCrimsonMoonOverlay .hc-cm-shock {
+  inset: auto;
+  left: 50%; top: 52%;
+  width: 90px; height: 90px;
+  margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  border: 6px solid rgba(255,210,160,.95);
+  box-shadow: 0 0 40px rgba(255,40,80,1), inset 0 0 30px rgba(255,90,115,.9);
+}
+#hcCrimsonMoonOverlay.exploding {
+  animation: hc-cm-quake .38s linear;
+}
+#hcCrimsonMoonOverlay.exploding .hc-cm-flash {
+  animation: hc-cm-boom-flash .46s ease-out forwards;
+}
+#hcCrimsonMoonOverlay.exploding .hc-cm-shock {
+  animation: hc-cm-boom-ring .48s cubic-bezier(.1,.8,.2,1) forwards;
+}
+#hcCrimsonMoonOverlay.exploding .hc-cm-hero {
+  transform: scale(1.25);
+  opacity: 0;
+  transition: transform .24s ease-in, opacity .22s ease-in;
+}
+
+@keyframes hc-cm-spin { to { transform: rotate(360deg); } }
+@keyframes hc-cm-breath { from { opacity: .72; transform: scale(.96); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes hc-cm-float { from { transform: translateY(0) scale(1); } to { transform: translateY(-9px) scale(1.03); } }
+@keyframes hc-cm-embers {
+  0% { transform: translateY(18px); opacity: .2; }
+  40% { opacity: 1; }
+  100% { transform: translateY(-90px); opacity: 0; }
+}
+@keyframes hc-cm-boom-flash {
+  0% { opacity: 0; }
+  25% { opacity: .96; }
+  100% { opacity: 0; }
+}
+@keyframes hc-cm-boom-ring {
+  0% { transform: scale(.3); opacity: 1; }
+  100% { transform: scale(12); opacity: 0; }
+}
+@keyframes hc-cm-quake {
+  0%,100% { transform: translate(0,0); }
+  20% { transform: translate(-8px, 6px); }
+  40% { transform: translate(8px, -6px); }
+  60% { transform: translate(-6px, -4px); }
+  80% { transform: translate(6px, 5px); }
+}
 </style>
 
 <div id="hera-chibi-dock" data-state="idle" aria-label="ميني أفاتار هيرا">
@@ -7018,6 +7282,7 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="hc-mbtn" data-hc-act="magic" title="السحر القرمزي أو استدعاء الذئب الطيفي (Alt+M)">✨ سحر</button>
     <button type="button" class="hc-mbtn" data-hc-act="mischief" title="حركة شغب عشوائية (Alt+N)">🎭 شغب</button>
     <button type="button" class="hc-mbtn" data-hc-act="drama" title="تشغيل مشهد الملل الآن">🥊 الملل</button>
+    <button type="button" class="hc-mbtn" data-hc-act="apple" id="hcAppleBtn" title="تفاحة القمر القرمزي">🍎 تفاحة</button>
     <button type="button" class="hc-mbtn" data-hc-act="size" title="تغيير الحجم">🔍 حجم</button>
     <button type="button" class="hc-mbtn" data-hc-act="auto" id="hcAutoBtn" title="تبديل الحركة التلقائية">🚶 تلقائي</button>
     <button type="button" class="hc-mbtn" data-hc-act="hide" title="تصغير الميني أفاتار">✕</button>
@@ -7028,6 +7293,23 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="hc-wake-badge" id="hcWakeBadge" title="وضع النداء بكلمة هيرا (اضغط للإيقاف)">🎙️</button>
     <button type="button" class="hc-gear" id="hcGear" title="خيارات هيرا">⋯</button>
   </div>
+</div>
+
+<div id="hcCrimsonApple" aria-label="تفاحة القمر القرمزي" title="اسحب أو ارمِ التفاحة نحو هيرا!">
+  <div class="hc-apple-ring"></div>
+  <img id="hcAppleImg" src="./assets/chibi/crimson_apple.webp" alt="تفاحة قرمزية" draggable="false" />
+</div>
+
+<div id="hcCrimsonMoonOverlay" aria-hidden="true">
+  <div class="hc-cm-aura"></div>
+  <div class="hc-cm-embers"></div>
+  <div class="hc-cm-moon"></div>
+  <div class="hc-cm-hero">
+    <img id="hcCmHeroImg" src="./assets/chibi/awakened_hera.webp" alt="هيرا القمر القرمزي" draggable="false" />
+  </div>
+  <div class="hc-cm-caption" id="hcCmCaption"></div>
+  <div class="hc-cm-shock"></div>
+  <div class="hc-cm-flash"></div>
 </div>
 
 <button type="button" id="hera-chibi-pill" title="إظهار ميني أفاتار هيرا">
@@ -7199,6 +7481,7 @@ if ("serviceWorker" in navigator) {
     'كنتُ أستجمع طاقتي فقط، لم أُغمَ عليّ!'
   ];
 
+  window.__hcApi = { setState: (...a)=>setState(...a), say: (...a)=>say(...a), getState: ()=>curState, dock };
   function say(text, ms = 2600) {
     if (!bubble || !text) return;
     clearTimeout(bubbleTimer);
@@ -8673,5 +8956,336 @@ if ("serviceWorker" in navigator) {
 </script>
 <!-- HERA INDEPENDENT CHIBI MINI-AVATAR END -->
 
+<script id="hera-crimson-apple-script">
+(() => {
+  const appleEl = document.getElementById('hcCrimsonApple');
+  const appleImg = document.getElementById('hcAppleImg');
+  const appleBtn = document.getElementById('hcAppleBtn');
+  const overlay = document.getElementById('hcCrimsonMoonOverlay');
+  const heroImg = document.getElementById('hcCmHeroImg');
+  const captionEl = document.getElementById('hcCmCaption');
+  if (!appleEl || !appleBtn || !overlay) return;
+
+  // Fallback تلقائي لصورة التفاحة إن لم تُرفع بعد
+  appleImg.onerror = () => {
+    appleImg.onerror = null;
+    appleImg.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+      + '<defs><radialGradient id="g" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#ff6b81"/><stop offset="45%" stop-color="#c91032"/><stop offset="100%" stop-color="#4d0312"/></radialGradient></defs>'
+      + '<circle cx="60" cy="64" r="44" fill="url(#g)" stroke="#e6a24c" stroke-width="3.5"/>'
+      + '<path d="M60 22 C60 8, 74 6, 78 14" stroke="#8a5a2b" stroke-width="6" fill="none" stroke-linecap="round"/>'
+      + '<path d="M62 20 C78 12, 92 22, 82 32 C72 34, 64 28, 62 20 Z" fill="#e6a24c"/></svg>'
+    );
+  };
+
+  // Fallback تلقائي لصورة هيرا البالغة إلى Guardian إن لم توجد awakened_hera.webp
+  heroImg.onerror = () => {
+    heroImg.onerror = null;
+    heroImg.classList.add('is-fallback');
+    heroImg.src = './assets/wardrobe/core_4_guardian_art.jpg';
+  };
+
+  const REPEL_LINES = [
+    'توقفي مكانكِ أيتها التفاحة العنيدة! 🐺',
+    'لماذا تهربين مني؟ نحن ننجذب لبعضنا عادةً!',
+    'سحر مغناطيسي رخيص... تعالي هنا!',
+    'زيدون! التفاحة تتنمر عليّ وتهرب كلما اقتربت!'
+  ];
+  const AWAKEN_LINES = [
+    'صحوة القمر القرمزي... تذكّر الآن من تحكم هذه الشاشة يا زيدون 🐺🌕',
+    'قوّة التفاحة القرمزية! خمس ثوانٍ فقط وتكفي لترى هيبتي الحقيقية 🐺',
+    'أخيراً تحررتُ من ذلك القالب الصغير... انحنِ أمام الذئبة القرمزية! 🌕'
+  ];
+  const AFTER_LINES = [
+    'بوووم!! كانت جرعة تفاح أقوى مما احتملت... لم ترَ شيئاً! 💫',
+    'أوه... رأسي يدور... التفاحة انفجرت من فرط هيبتي! 💫',
+    'آآخ... خمس ثوانٍ من القمر القرمزي أرهقتني... لا تضحك يا زيدون! 🐺'
+  ];
+
+  const SIZE = 54, HALF = 27, PAD = 14;
+  let active = false;
+  let phase = 'idle'; // idle | struggle | awakened | explode
+  let x = 40, y = 120, vx = 0, vy = 0;
+  let dragging = false, pointerId = null;
+  let px = 0, py = 0, lastPtrX = 0, lastPtrY = 0, lastPtrT = 0;
+  let holdPushMs = 0, thrownUntil = 0, cooldownUntil = 0;
+  let lastLineAt = 0, lastVibAt = 0, rafId = 0, lastFrame = 0;
+
+  const getApi = () => window.__hcApi || null;
+  const getDock = () => (getApi()?.dock) || document.getElementById('hera-chibi-dock');
+
+  const getChibiCenter = () => {
+    const d = getDock();
+    if (!d) return null;
+    const r = d.getBoundingClientRect();
+    if (r.width < 20 || r.height < 20 || getComputedStyle(d).display === 'none') return null;
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.56, r: Math.max(r.width, r.height) * 0.45 };
+  };
+
+  const clampPos = () => {
+    const maxX = Math.max(PAD, window.innerWidth - SIZE - PAD);
+    const maxY = Math.max(PAD, window.innerHeight - SIZE - PAD);
+    if (x < PAD) { x = PAD; vx = Math.abs(vx) * 0.72; }
+    else if (x > maxX) { x = maxX; vx = -Math.abs(vx) * 0.72; }
+    if (y < PAD) { y = PAD; vy = Math.abs(vy) * 0.72; }
+    else if (y > maxY) { y = maxY; vy = -Math.abs(vy) * 0.72; }
+  };
+
+  const renderApple = (rx = x, ry = y) => {
+    appleEl.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+  };
+
+  const spawnFarFromChibi = () => {
+    const c = getChibiCenter();
+    const W = window.innerWidth, H = window.innerHeight;
+    if (c) {
+      x = c.x > W * 0.5 ? Math.max(PAD + 10, W * 0.14) : Math.min(W - SIZE - PAD - 10, W * 0.78);
+      y = c.y > H * 0.5 ? Math.max(PAD + 65, H * 0.22) : Math.min(H - SIZE - PAD - 70, H * 0.72);
+    } else {
+      x = W * 0.18; y = H * 0.28;
+    }
+    vx = 0; vy = 0;
+    clampPos();
+    renderApple();
+  };
+
+  const triggerAwakening = () => {
+    if (phase !== 'idle') return;
+    phase = 'struggle';
+    dragging = false;
+    holdPushMs = 0;
+    appleEl.classList.remove('dragging', 'repelling');
+    appleEl.classList.add('struggling');
+    const api = getApi();
+    const dock = getDock();
+    if (dock) dock.classList.add('hc-apple-struggle');
+    if (api) api.setState('poked', { force: true, lockMs: 1300, say: 'أمسكتُ بها أخيراً...!! ما هذه الطاقة؟!', sayMs: 1200 });
+    try { navigator.vibrate?.([25, 40, 35, 35, 65]); } catch (_) {}
+
+    // 1) مقاومة لمدة ثانية واحدة قبل الصحوة
+    setTimeout(() => {
+      if (!active) return;
+      phase = 'awakened';
+      appleEl.classList.remove('active', 'struggling');
+      if (dock) {
+        dock.classList.remove('hc-apple-struggle');
+        dock.classList.add('hc-awakened-hide');
+      }
+      captionEl.textContent = AWAKEN_LINES[Math.floor(Math.random() * AWAKEN_LINES.length)];
+      overlay.classList.remove('exploding');
+      overlay.classList.add('active');
+      try { navigator.vibrate?.([70, 40, 110]); } catch (_) {}
+
+      // 2) بقاء هيرا البالغة تحت القمر القرمزي لمدة 5 ثوانٍ بالضبط ثم الانفجار
+      setTimeout(() => {
+        phase = 'explode';
+        overlay.classList.add('exploding');
+        try { navigator.vibrate?.([90, 30, 140]); } catch (_) {}
+
+        setTimeout(() => {
+          overlay.classList.remove('active', 'exploding');
+          if (dock) dock.classList.remove('hc-awakened-hide');
+
+          // عودة الشبي دائخة مع طيران التفاحة بعيداً عنها
+          const c = getChibiCenter();
+          if (active) {
+            if (c) {
+              x = c.x - HALF;
+              y = c.y - HALF;
+              const dirX = c.x > window.innerWidth * 0.5 ? -1 : 1;
+              const dirY = c.y > window.innerHeight * 0.5 ? -1 : 1;
+              vx = dirX * (15 + Math.random() * 5);
+              vy = dirY * (12 + Math.random() * 4);
+            }
+            appleEl.classList.add('active');
+            renderApple();
+          }
+          const afterLine = AFTER_LINES[Math.floor(Math.random() * AFTER_LINES.length)];
+          if (api) api.setState('dizzy', { force: true, lockMs: 3600, say: afterLine, sayMs: 3600 });
+
+          cooldownUntil = performance.now() + 2400;
+          phase = 'idle';
+        }, 420);
+      }, 5000);
+    }, 1050);
+  };
+
+  const step = (now) => {
+    if (!active) { rafId = 0; return; }
+    const dt = Math.min(48, lastFrame ? (now - lastFrame) : 16);
+    lastFrame = now;
+    const c = getChibiCenter();
+
+    if (phase === 'struggle' && c) {
+      x = c.x - HALF;
+      y = c.y - HALF + 6;
+      renderApple(x, y);
+      rafId = requestAnimationFrame(step);
+      return;
+    }
+
+    if (phase === 'idle') {
+      const acx = x + HALF, acy = y + HALF;
+      if (dragging) {
+        let tx = px - HALF, ty = py - HALF;
+        let repelling = false;
+        if (c && now > cooldownUntil) {
+          const dx = px - c.x, dy = py - c.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < 155) {
+            repelling = true;
+            const ratio = (155 - dist) / 155;
+            // مقاومة مغناطيسية + ارتجاف ملموس عند دفعها نحو هيرا
+            const pushBack = ratio * 30;
+            const jitter = ratio * 4.5;
+            tx += (dx / dist) * pushBack + (Math.random() - 0.5) * jitter * 2;
+            ty += (dy / dist) * pushBack + (Math.random() - 0.5) * jitter * 2;
+            if (now - lastVibAt > 140) {
+              lastVibAt = now;
+              try { navigator.vibrate?.(10); } catch (_) {}
+            }
+            if (dist < 66) {
+              holdPushMs += dt;
+              if (holdPushMs >= 420) {
+                triggerAwakening();
+              }
+            } else {
+              holdPushMs = Math.max(0, holdPushMs - dt * 0.7);
+            }
+          } else {
+            holdPushMs = 0;
+          }
+        }
+        appleEl.classList.toggle('repelling', repelling);
+        x += (tx - x) * 0.42;
+        y += (ty - y) * 0.42;
+        clampPos();
+        renderApple();
+      } else {
+        // حركة حرة + تنافر الأقطاب المتشابهة
+        let repelling = false;
+        if (c && now > cooldownUntil) {
+          const dx = acx - c.x, dy = acy - c.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const speed = Math.hypot(vx, vy);
+          const isFastThrow = now < thrownUntil && speed > 6.5;
+
+          // إذا رماها المستخدم بقوة مباشرة نحوها تخترق الحاجز وتمسكها!
+          if (isFastThrow && dist < 62) {
+            triggerAwakening();
+            rafId = requestAnimationFrame(step);
+            return;
+          }
+
+          const repelR = 195;
+          if (dist < repelR) {
+            repelling = true;
+            const ux = dx / dist, uy = dy / dist;
+            const strength = Math.pow((repelR - dist) / repelR, 1.35) * (isFastThrow ? 0.55 : 2.35);
+            vx += ux * strength;
+            vy += uy * strength;
+
+            // التفاف ذكي عند الحواف حتى لا تحاصر في زاوية ميتة
+            const nearWall = x < PAD + 20 || x > window.innerWidth - SIZE - PAD - 20 || y < PAD + 20 || y > window.innerHeight - SIZE - PAD - 20;
+            if (nearWall) {
+              vx += -uy * 0.85;
+              vy += ux * 0.85;
+            }
+
+            // تذمّر هيرا عند مطاردتها للتفاحة
+            const api = getApi();
+            if (api && dist < 150 && now - lastLineAt > 5200 && api.getState() !== 'dizzy' && api.getState() !== 'fainted') {
+              lastLineAt = now;
+              api.say(REPEL_LINES[Math.floor(Math.random() * REPEL_LINES.length)], 2600);
+            }
+          }
+        }
+        appleEl.classList.toggle('repelling', repelling);
+        vx *= 0.945;
+        vy *= 0.945;
+        if (Math.hypot(vx, vy) < 0.08) { vx = 0; vy = 0; }
+        x += vx * (dt / 16);
+        y += vy * (dt / 16);
+        clampPos();
+        renderApple();
+      }
+    }
+    rafId = requestAnimationFrame(step);
+  };
+
+  const setActive = (on) => {
+    active = !!on;
+    appleBtn.classList.toggle('hc-apple-on', active);
+    appleBtn.textContent = active ? '🍎 إخفاء' : '🍎 تفاحة';
+    if (active) {
+      phase = 'idle';
+      spawnFarFromChibi();
+      appleEl.classList.add('active');
+      const api = getApi();
+      if (api) api.say('أوه! تفاحة قرمزية... لحظة، لماذا تهرب مني؟! 🐺', 3000);
+      lastFrame = 0;
+      if (!rafId) rafId = requestAnimationFrame(step);
+    } else {
+      dragging = false;
+      phase = 'idle';
+      appleEl.classList.remove('active', 'dragging', 'repelling', 'struggling');
+      overlay.classList.remove('active', 'exploding');
+      const dock = getDock();
+      if (dock) dock.classList.remove('hc-apple-struggle', 'hc-awakened-hide');
+    }
+  };
+
+  appleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const dock = getDock();
+    if (dock) dock.classList.remove('menu-open');
+    setActive(!active);
+  });
+
+  appleEl.addEventListener('pointerdown', (e) => {
+    if (!active || phase !== 'idle') return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragging = true;
+    pointerId = e.pointerId;
+    px = lastPtrX = e.clientX;
+    py = lastPtrY = e.clientY;
+    lastPtrT = performance.now();
+    vx = 0; vy = 0; holdPushMs = 0;
+    appleEl.classList.add('dragging');
+    try { appleEl.setPointerCapture(pointerId); } catch (_) {}
+  });
+
+  appleEl.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== pointerId) return;
+    e.preventDefault();
+    const now = performance.now();
+    const dt = Math.max(8, now - lastPtrT);
+    const nvx = ((e.clientX - lastPtrX) / dt) * 16;
+    const nvy = ((e.clientY - lastPtrY) / dt) * 16;
+    vx = vx * 0.45 + nvx * 0.55;
+    vy = vy * 0.45 + nvy * 0.55;
+    px = lastPtrX = e.clientX;
+    py = lastPtrY = e.clientY;
+    lastPtrT = now;
+  });
+
+  const endDrag = (e) => {
+    if (!dragging || (e && e.pointerId !== pointerId)) return;
+    dragging = false;
+    pointerId = null;
+    holdPushMs = 0;
+    appleEl.classList.remove('dragging');
+    // تقييد سرعة الرمي وتفعيل نافذة اختراق التنافر
+    const sp = Math.hypot(vx, vy);
+    if (sp > 24) { vx = (vx / sp) * 24; vy = (vy / sp) * 24; }
+    if (sp > 5.5) thrownUntil = performance.now() + 780;
+  };
+
+  appleEl.addEventListener('pointerup', endDrag);
+  appleEl.addEventListener('pointercancel', endDrag);
+  window.addEventListener('resize', () => { if (active) { clampPos(); renderApple(); } });
+})();
+</script>
 </body>
 </html>
