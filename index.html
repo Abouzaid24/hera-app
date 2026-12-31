@@ -9152,7 +9152,7 @@ if ("serviceWorker" in navigator) {
   ];
   const AWAKEN_LINES = [
     'صحوة القمر القرمزي... تذكّر الآن من تحكم هذه الشاشة يا زيدون 🐺🌕',
-    'قوّة التفاحة القرمزية! خمس ثوانٍ فقط وتكفي لترى هيبتي الحقيقية 🐺',
+    'قوّة التفاحة القرمزية! خمس عشرة ثانية لتشهد هيبتي الحقيقية 🐺',
     'أخيراً تحررتُ من ذلك القالب الصغير... انحنِ أمام الذئبة القرمزية! 🌕'
   ];
   const OVERLOAD_LINES = [
@@ -9163,7 +9163,7 @@ if ("serviceWorker" in navigator) {
   const AFTER_LINES = [
     'بوووم!! كانت جرعة تفاح أقوى مما احتملت... لم ترَ شيئاً! 💫',
     'أوه... رأسي يدور... التفاحة انفجرت من فرط هيبتي! 💫',
-    'آآخ... خمس ثوانٍ من القمر القرمزي أرهقتني... لا تضحك يا زيدون! 🐺'
+    'آآخ... خمس عشرة ثانية من القمر القرمزي أرهقتني... لا تضحك يا زيدون! 🐺'
   ];
 
   const SIZE = 54, HALF = 27, PAD = 14;
@@ -9274,43 +9274,43 @@ if ("serviceWorker" in navigator) {
       overlay.classList.add('active');
       try { navigator.vibrate?.([60, 35, 95]); } catch (_) {}
 
-      // تسلسل الـ 6 لقطات خلال 5 ثوانٍ بالضبط
+      // تسلسل الـ 6 لقطات خلال 15 ثانية بالضبط
       // 0.00s -> اللقطة 1 (اشتعال الصحوة) معروضة بالفعل
       later(() => {
         if (phase !== 'awakened') return;
-        showFrame(1); // 0.75s -> اللقطة 2 (الوقفة المتعالية)
-      }, 750);
+        showFrame(1); // 2.25s -> اللقطة 2 (الوقفة المتعالية)
+      }, 2250);
 
       later(() => {
         if (phase !== 'awakened') return;
-        showFrame(2); // 1.55s -> اللقطة 3 (استحضار الذئب الطيفي)
+        showFrame(2); // 4.65s -> اللقطة 3 (استحضار الذئب الطيفي)
         overlay.classList.add('wolf-surge');
         try { navigator.vibrate?.([40, 25, 55]); } catch (_) {}
-      }, 1550);
+      }, 4650);
 
       later(() => {
         if (phase !== 'awakened') return;
         overlay.classList.remove('wolf-surge');
-        showFrame(3); // 2.55s -> اللقطة 4 (ذروة القمر القرمزي)
-      }, 2550);
+        showFrame(3); // 7.65s -> اللقطة 4 (ذروة القمر القرمزي)
+      }, 7650);
 
       later(() => {
         if (phase !== 'awakened') return;
-        showFrame(4); // 3.45s -> اللقطة 5 (ارتباك فرط الطاقة الكوميدي!)
+        showFrame(4); // 10.35s -> اللقطة 5 (ارتباك فرط الطاقة الكوميدي!)
         overlay.classList.add('overload-mode');
         captionEl.textContent = OVERLOAD_LINES[Math.floor(Math.random() * OVERLOAD_LINES.length)];
         try { navigator.vibrate?.([22, 30, 28]); } catch (_) {}
-      }, 3450);
+      }, 10350);
 
       later(() => {
         if (phase !== 'awakened') return;
         overlay.classList.remove('overload-mode');
         overlay.classList.add('brace-mode');
-        showFrame(5); // 4.30s -> اللقطة 6 (الاحتماء قبل الانفجار)
+        showFrame(5); // 12.90s -> اللقطة 6 (الاحتماء قبل الانفجار)
         try { navigator.vibrate?.([35, 20, 60]); } catch (_) {}
-      }, 4300);
+      }, 12900);
 
-      // 5.00s -> الانفجار وعودة الصغيرة دائخة
+      // 15.00s -> الانفجار وعودة الصغيرة دائخة
       later(() => {
         phase = 'explode';
         overlay.classList.remove('wolf-surge', 'overload-mode', 'brace-mode');
@@ -9335,12 +9335,12 @@ if ("serviceWorker" in navigator) {
             renderApple();
           }
           const afterLine = AFTER_LINES[Math.floor(Math.random() * AFTER_LINES.length)];
-          if (api) api.setState('dizzy', { force: true, lockMs: 3600, say: afterLine, sayMs: 3600 });
+          if (api) api.setState('dizzy', { force: true, lockMs: 4800, say: afterLine, sayMs: 4800 });
 
           cooldownUntil = performance.now() + 2400;
           phase = 'idle';
         }, 420);
-      }, 5000);
+      }, 15000);
     }, 1000);
   };
 
