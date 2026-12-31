@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "outfits": {
     "w_a0d449b82d63": {
       "ext": "webp",
@@ -189,6 +189,23 @@
       ]
     },
     "w_ca65b6f22850": {
+      "ext": "webp",
+      "poses": [
+        "idle",
+        "listening",
+        "focus_thinking",
+        "speaking",
+        "sleep",
+        "walk",
+        "poked",
+        "bored",
+        "punch_icon",
+        "bonked",
+        "dizzy",
+        "fainted"
+      ]
+    },
+    "w_3f0f9298957f": {
       "ext": "webp",
       "poses": [
         "idle",
