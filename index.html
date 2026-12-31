@@ -7491,6 +7491,7 @@ if ("serviceWorker" in navigator) {
     img.dataset.fbStep = '0';
     img.src = SPRITE_URL(curState);
     if (pillImg) pillImg.src = SPRITE_URL('idle');
+    try { window.dispatchEvent(new CustomEvent('hera:outfit-change')); } catch {}
   };
   const preloadActiveOutfit = () => {
     const entry = activeOutfitEntry();
@@ -9056,6 +9057,32 @@ if ("serviceWorker" in navigator) {
     return false;
   }
 
+  function getAwakenedFrames() {
+    const entry = activeOutfitEntry();
+    const oid = prefs.outfitsEnabled ? (prefs.outfitId || null) : null;
+    if (!entry || !oid) return null;
+    const ext = entry.awakenedExt || entry.ext || 'webp';
+    const v = outfitManifest.version || 1;
+    if (Array.isArray(entry.awakened) && entry.awakened.length) {
+      return {
+        outfitId: oid,
+        frames: entry.awakened.map((n) => {
+          const fname = String(n).includes('.') ? String(n) : `${n}.${ext}`;
+          return `./assets/chibi/outfits/${oid}/${fname}?v=${v}`;
+        })
+      };
+    }
+    const count = Number(entry.awakened || 0);
+    if (count > 0) {
+      const frames = [];
+      for (let i = 1; i <= count; i++) {
+        frames.push(`./assets/chibi/outfits/${oid}/awakened_${i}.${ext}?v=${v}`);
+      }
+      return { outfitId: oid, frames };
+    }
+    return null;
+  }
+
   window.HeraChibi = {
     setState,
     say,
@@ -9064,6 +9091,7 @@ if ("serviceWorker" in navigator) {
     wearOutfit,
     pickMoodOutfit,
     onAppMode,
+    getAwakenedFrames,
     reloadOutfitsManifest: loadOutfitManifest,
     playBoredomDrama,
     toggleWake,
@@ -9101,7 +9129,7 @@ if ("serviceWorker" in navigator) {
   const captionEl = document.getElementById('hcCmCaption');
   if (!appleEl || !appleBtn || !overlay || !heroA || !heroB) return;
 
-  const FRAMES = [
+  const DEFAULT_FRAMES = [
     './assets/chibi/awakened_1.webp?v=47',
     './assets/chibi/awakened_2.webp?v=47',
     './assets/chibi/awakened_3.webp?v=47',
@@ -9110,13 +9138,27 @@ if ("serviceWorker" in navigator) {
     './assets/chibi/awakened_6.webp?v=47'
   ];
   const FALLBACK_HERO = './assets/chibi/awakened_hera.webp';
+  let activeFrames = DEFAULT_FRAMES;
+  let activeAwakenOutfit = null;
 
-  let preloaded = false;
+  const resolveAwakenedSet = () => {
+    try {
+      const custom = window.HeraChibi && typeof window.HeraChibi.getAwakenedFrames === 'function'
+        ? window.HeraChibi.getAwakenedFrames()
+        : null;
+      if (custom && Array.isArray(custom.frames) && custom.frames.length) {
+        return { outfitId: custom.outfitId || null, frames: custom.frames };
+      }
+    } catch (_) {}
+    return { outfitId: null, frames: DEFAULT_FRAMES };
+  };
+
+  const preloadedUrls = new Set();
   const preloadCache = [];
-  const preloadAwakened = () => {
-    if (preloaded) return;
-    preloaded = true;
-    ['./assets/chibi/crimson_apple.webp', ...FRAMES, FALLBACK_HERO].forEach((src) => {
+  const preloadUrls = (urls) => {
+    urls.forEach((src) => {
+      if (!src || preloadedUrls.has(src)) return;
+      preloadedUrls.add(src);
       const im = new Image();
       im.decoding = 'async';
       im.src = src;
@@ -9124,8 +9166,13 @@ if ("serviceWorker" in navigator) {
       preloadCache.push(im);
     });
   };
-  // تحميل مسبق هادئ بعد ثانية ونصف من فتح التطبيق لضمان ظهور أول صحوة بلا تأخير
+  const preloadAwakened = () => {
+    const resolved = resolveAwakenedSet();
+    preloadUrls(['./assets/chibi/crimson_apple.webp', ...resolved.frames, FALLBACK_HERO]);
+  };
+  // تحميل مسبق هادئ لزي الصحوة النشط فقط بعد ثانية ونصف أو عند تبديل الثوب
   setTimeout(preloadAwakened, 1500);
+  window.addEventListener('hera:outfit-change', () => setTimeout(preloadAwakened, 500));
 
   appleImg.onerror = () => {
     appleImg.onerror = null;
@@ -9165,6 +9212,23 @@ if ("serviceWorker" in navigator) {
     'أوه... رأسي يدور... التفاحة انفجرت من فرط هيبتي! 💫',
     'آآخ... خمس عشرة ثانية من القمر القرمزي أرهقتني... لا تضحك يا زيدون! 🐺'
   ];
+  const OUTFIT_AWAKEN_META = {
+    w_3f0f9298957f: {
+      awaken: [
+        'صحوة التركيز الذهبي... عيوني الذهبية تحلّل كل ذرّة من طاقة هذه التفاحة يا زيدون ✨🐺',
+        'رداء التركيز الذهبي بكامل سطوته! خمس عشرة ثانية من الصفاء المطلق ✨'
+      ],
+      overload: [
+        'انتظر... حسابات طاقة التفاحة خرجت عن المعادلة!! ⚡😳',
+        'مهلاً! هذا الفائض الذهبي غير محسوب في دفاتري!! ⚡🐺'
+      ],
+      after: [
+        'بوووم!! يبدو أن طاقة التفاحة أقوى من معادلات التركيز... رأسي يدور! 💫',
+        'آآخ... خمس عشرة ثانية من التركيز المفرط فجّرت التفاحة! 🐺💫'
+      ]
+    }
+  };
+  const pickAwakenLine = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   const SIZE = 54, HALF = 27, PAD = 14;
   let active = false;
@@ -9188,7 +9252,9 @@ if ("serviceWorker" in navigator) {
   };
 
   const showFrame = (idx) => {
-    const src = FRAMES[idx] || FALLBACK_HERO;
+    const list = (activeFrames && activeFrames.length) ? activeFrames : DEFAULT_FRAMES;
+    if (list.length === 1) return;
+    const src = list[Math.min(idx, list.length - 1)] || FALLBACK_HERO;
     const incoming = activeLayer === 'A' ? heroB : heroA;
     const outgoing = activeLayer === 'A' ? heroA : heroB;
     incoming.src = src;
@@ -9254,10 +9320,16 @@ if ("serviceWorker" in navigator) {
     if (api) api.setState('poked', { force: true, lockMs: 1300, say: 'أمسكتُ بها أخيراً...!! ما هذه الطاقة؟!', sayMs: 1200 });
     try { navigator.vibrate?.([25, 40, 35, 35, 65]); } catch (_) {}
 
+    // تحديد مجموعة الصحوة حسب الزي النشط (مع رجوع تلقائي للوحة السيف)
+    const resolved = resolveAwakenedSet();
+    activeFrames = resolved.frames;
+    activeAwakenOutfit = resolved.outfitId;
+    const oMeta = (activeAwakenOutfit && OUTFIT_AWAKEN_META[activeAwakenOutfit]) || null;
+    preloadUrls(activeFrames);
     // تهيئة أول لقطتين مسبقاً في طبقتي العرض
-    heroA.src = FRAMES[0];
+    heroA.src = activeFrames[0] || DEFAULT_FRAMES[0];
     heroA.classList.add('on');
-    heroB.src = FRAMES[1];
+    heroB.src = activeFrames[1] || activeFrames[0] || DEFAULT_FRAMES[1];
     heroB.classList.remove('on');
     activeLayer = 'A';
 
@@ -9270,7 +9342,7 @@ if ("serviceWorker" in navigator) {
         dock.classList.add('hc-awakened-hide');
       }
       resetStageClasses();
-      captionEl.textContent = AWAKEN_LINES[Math.floor(Math.random() * AWAKEN_LINES.length)];
+      captionEl.textContent = pickAwakenLine((oMeta && oMeta.awaken) || AWAKEN_LINES);
       overlay.classList.add('active');
       try { navigator.vibrate?.([60, 35, 95]); } catch (_) {}
 
@@ -9298,7 +9370,7 @@ if ("serviceWorker" in navigator) {
         if (phase !== 'awakened') return;
         showFrame(4); // 10.35s -> اللقطة 5 (ارتباك فرط الطاقة الكوميدي!)
         overlay.classList.add('overload-mode');
-        captionEl.textContent = OVERLOAD_LINES[Math.floor(Math.random() * OVERLOAD_LINES.length)];
+        captionEl.textContent = pickAwakenLine((oMeta && oMeta.overload) || OVERLOAD_LINES);
         try { navigator.vibrate?.([22, 30, 28]); } catch (_) {}
       }, 10350);
 
@@ -9334,7 +9406,7 @@ if ("serviceWorker" in navigator) {
             appleEl.classList.add('active');
             renderApple();
           }
-          const afterLine = AFTER_LINES[Math.floor(Math.random() * AFTER_LINES.length)];
+          const afterLine = pickAwakenLine((oMeta && oMeta.after) || AFTER_LINES);
           if (api) api.setState('dizzy', { force: true, lockMs: 4800, say: afterLine, sayMs: 4800 });
 
           cooldownUntil = performance.now() + 2400;
