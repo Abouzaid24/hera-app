@@ -7063,6 +7063,21 @@ if ("serviceWorker" in navigator) {
   pointer-events: none !important;
   transition: opacity .25s ease;
 }
+/* HERA_SULTANA_DOOR_CSS */
+.hc-cm-hero {
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.door-peek .hc-cm-hero {
+  transform: translateX(28vw);
+  animation: hc-door-peek-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.door-step .hc-cm-hero {
+  transform: translateX(12vw);
+}
+@keyframes hc-door-peek-in {
+  0% { transform: translateX(54vw); opacity: 0.2; }
+  100% { transform: translateX(28vw); opacity: 1; }
+}
 #hcAppleBtn.hc-apple-on {
   border-color: rgba(230,60,90,.9) !important;
   background: rgba(168,20,52,.35) !important;
@@ -9346,46 +9361,87 @@ if ("serviceWorker" in navigator) {
       overlay.classList.add('active');
       try { navigator.vibrate?.([60, 35, 95]); } catch (_) {}
 
-      // تسلسل الـ 6 لقطات خلال 15 ثانية بالضبط
-      // 0.00s -> اللقطة 1 (اشتعال الصحوة) معروضة بالفعل
-      later(() => {
-        if (phase !== 'awakened') return;
-        showFrame(1); // 2.25s -> اللقطة 2 (الوقفة المتعالية)
-      }, 2250);
+      const totalFrames = activeFrames.length;
+      const isDoorEntry = (activeAwakenOutfit === 'w_908954017c30');
+      overlay.classList.remove('door-peek', 'door-step');
 
-      later(() => {
-        if (phase !== 'awakened') return;
-        showFrame(2); // 4.65s -> اللقطة 3 (استحضار الذئب الطيفي)
-        overlay.classList.add('wolf-surge');
-        try { navigator.vibrate?.([40, 25, 55]); } catch (_) {}
-      }, 4650);
+      let explodeAt = 15000;
 
-      later(() => {
-        if (phase !== 'awakened') return;
-        overlay.classList.remove('wolf-surge');
-        showFrame(3); // 7.65s -> اللقطة 4 (ذروة القمر القرمزي)
-      }, 7650);
+      if (totalFrames > 6) {
+        // تسلسل موسّع (12 لقطة للسلطانة) مع حركة فتح الباب من حافة الشاشة اليمنى
+        if (isDoorEntry) overlay.classList.add('door-peek');
+        const stepMs = 1800;
+        for (let idx = 1; idx < totalFrames; idx++) {
+          later(() => {
+            if (phase !== 'awakened') return;
+            if (isDoorEntry) {
+              if (idx === 1) {
+                overlay.classList.remove('door-peek');
+                overlay.classList.add('door-step');
+              } else if (idx === 2) {
+                overlay.classList.remove('door-peek', 'door-step');
+              }
+            }
+            showFrame(idx);
+            if (idx === 7) {
+              overlay.classList.add('wolf-surge');
+              try { navigator.vibrate?.([40, 25, 55]); } catch (_) {}
+            } else if (idx === 8) {
+              overlay.classList.remove('wolf-surge');
+            } else if (idx === totalFrames - 3) {
+              overlay.classList.add('overload-mode');
+              captionEl.textContent = pickAwakenLine((oMeta && oMeta.overload) || OVERLOAD_LINES);
+              try { navigator.vibrate?.([22, 30, 28]); } catch (_) {}
+            } else if (idx === totalFrames - 1) {
+              overlay.classList.remove('overload-mode');
+              overlay.classList.add('brace-mode');
+              try { navigator.vibrate?.([35, 20, 60]); } catch (_) {}
+            }
+          }, idx * stepMs);
+        }
+        explodeAt = totalFrames * stepMs + 400;
+      } else {
+        // تسلسل الـ 6 لقطات خلال 15 ثانية بالضبط
+        // 0.00s -> اللقطة 1 (اشتعال الصحوة) معروضة بالفعل
+        later(() => {
+          if (phase !== 'awakened') return;
+          showFrame(1); // 2.25s -> اللقطة 2 (الوقفة المتعالية)
+        }, 2250);
 
-      later(() => {
-        if (phase !== 'awakened') return;
-        showFrame(4); // 10.35s -> اللقطة 5 (ارتباك فرط الطاقة الكوميدي!)
-        overlay.classList.add('overload-mode');
-        captionEl.textContent = pickAwakenLine((oMeta && oMeta.overload) || OVERLOAD_LINES);
-        try { navigator.vibrate?.([22, 30, 28]); } catch (_) {}
-      }, 10350);
+        later(() => {
+          if (phase !== 'awakened') return;
+          showFrame(2); // 4.65s -> اللقطة 3 (استحضار الذئب الطيفي)
+          overlay.classList.add('wolf-surge');
+          try { navigator.vibrate?.([40, 25, 55]); } catch (_) {}
+        }, 4650);
 
-      later(() => {
-        if (phase !== 'awakened') return;
-        overlay.classList.remove('overload-mode');
-        overlay.classList.add('brace-mode');
-        showFrame(5); // 12.90s -> اللقطة 6 (الاحتماء قبل الانفجار)
-        try { navigator.vibrate?.([35, 20, 60]); } catch (_) {}
-      }, 12900);
+        later(() => {
+          if (phase !== 'awakened') return;
+          overlay.classList.remove('wolf-surge');
+          showFrame(3); // 7.65s -> اللقطة 4 (ذروة القمر القرمزي)
+        }, 7650);
 
-      // 15.00s -> الانفجار وعودة الصغيرة دائخة
+        later(() => {
+          if (phase !== 'awakened') return;
+          showFrame(4); // 10.35s -> اللقطة 5 (ارتباك فرط الطاقة الكوميدي!)
+          overlay.classList.add('overload-mode');
+          captionEl.textContent = pickAwakenLine((oMeta && oMeta.overload) || OVERLOAD_LINES);
+          try { navigator.vibrate?.([22, 30, 28]); } catch (_) {}
+        }, 10350);
+
+        later(() => {
+          if (phase !== 'awakened') return;
+          overlay.classList.remove('overload-mode');
+          overlay.classList.add('brace-mode');
+          showFrame(5); // 12.90s -> اللقطة 6 (الاحتماء قبل الانفجار)
+          try { navigator.vibrate?.([35, 20, 60]); } catch (_) {}
+        }, 12900);
+      }
+
+      // الانفجار وعودة الصغيرة دائخة
       later(() => {
         phase = 'explode';
-        overlay.classList.remove('wolf-surge', 'overload-mode', 'brace-mode');
+        overlay.classList.remove('door-peek', 'door-step', 'wolf-surge', 'overload-mode', 'brace-mode');
         overlay.classList.add('exploding');
         try { navigator.vibrate?.([95, 30, 145]); } catch (_) {}
 
@@ -9412,7 +9468,7 @@ if ("serviceWorker" in navigator) {
           cooldownUntil = performance.now() + 2400;
           phase = 'idle';
         }, 420);
-      }, 15000);
+      }, explodeAt);
     }, 1000);
   };
 
