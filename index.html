@@ -9266,16 +9266,32 @@ if ("serviceWorker" in navigator) {
     return id;
   };
 
+  let frameToken = 0;
   const showFrame = (idx) => {
     const list = (activeFrames && activeFrames.length) ? activeFrames : DEFAULT_FRAMES;
     if (list.length === 1) return;
     const src = list[Math.min(idx, list.length - 1)] || FALLBACK_HERO;
+    const token = ++frameToken;
     const incoming = activeLayer === 'A' ? heroB : heroA;
     const outgoing = activeLayer === 'A' ? heroA : heroB;
-    incoming.src = src;
-    incoming.classList.add('on');
-    outgoing.classList.remove('on');
-    activeLayer = activeLayer === 'A' ? 'B' : 'A';
+    let done = false;
+    const apply = () => {
+      if (done || token !== frameToken || phase !== 'awakened') return;
+      done = true;
+      incoming.src = src;
+      incoming.classList.add('on');
+      outgoing.classList.remove('on');
+      activeLayer = activeLayer === 'A' ? 'B' : 'A';
+    };
+    const loader = new Image();
+    const ready = () => {
+      if (typeof loader.decode === 'function') loader.decode().then(apply, apply);
+      else apply();
+    };
+    loader.onload = ready;
+    loader.onerror = apply;
+    loader.src = src;
+    if (loader.complete && loader.naturalWidth > 0) ready();
   };
 
   const resetStageClasses = () => {
