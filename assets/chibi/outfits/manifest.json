@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "outfits": {
     "w_a0d449b82d63": {
       "ext": "webp",
@@ -34,7 +34,8 @@
         "bonked",
         "dizzy",
         "fainted"
-      ]
+      ],
+      "awakened": 6
     },
     "w_908954017c30": {
       "ext": "webp",
