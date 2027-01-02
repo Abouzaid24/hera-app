@@ -7352,6 +7352,27 @@ if ("serviceWorker" in navigator) {
   0% { opacity: 1; transform: translate(-50%, -50%) scale(0.7); }
   100% { opacity: 0; transform: translate(-50%, calc(-50% - 26px)) scale(1.25); }
 }
+.hc-apple-portal {
+  position: fixed;
+  width: 62px;
+  height: 62px;
+  margin-left: -31px;
+  margin-top: -31px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 868;
+  border: 2px solid rgba(255, 210, 110, 0.95);
+  box-shadow: 0 0 18px rgba(255, 45, 85, 0.95), inset 0 0 14px rgba(255, 215, 120, 0.75);
+  background: radial-gradient(circle, rgba(255, 215, 130, 0.35) 0%, rgba(220, 20, 60, 0.18) 55%, transparent 74%);
+  animation: hc-portal-ring .42s ease-out forwards;
+}
+.hc-apple-blink img {
+  animation: hc-apple-pop .32s cubic-bezier(.22, 1.35, .36, 1) forwards;
+}
+@keyframes hc-apple-pop {
+  0% { transform: scale(0.18) rotate(-140deg); opacity: 0.25; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
 #hcCrimsonMoonOverlay .hc-cm-hero img.hc-cm-frame {
   position: absolute;
   inset: 0;
@@ -9952,9 +9973,20 @@ if ("serviceWorker" in navigator) {
             if (x > W - SIZE - PAD - mW) vx -= 1.65 * stepDt;
             if (y < PAD + mTop) vy += 1.65 * stepDt;
             if (y > H - SIZE - PAD - mW) vy -= 1.65 * stepDt;
-            // منع سكون التفاحة في زاوية أثناء المطاردة
+            // رصد محاصرة التفاحة في الزاوية أو على الحافة ونقلها بوابةً إلى الجهة الأخرى
             const spA = Math.hypot(vx, vy);
-            if (spA < 4.5 && dist < 340) {
+            const nearL = x <= PAD + 44, nearR = x >= W - SIZE - PAD - 44;
+            const nearT = y <= PAD + 74, nearB = y >= H - SIZE - PAD - 44;
+            const inCorner = (nearL || nearR) && (nearT || nearB);
+            const pinnedEdge = (nearL || nearR || nearT || nearB) && dist < 138 && spA < 5.5;
+            if ((inCorner && dist < 215) || pinnedEdge) {
+              appleCornerMs += dt;
+            } else {
+              appleCornerMs = Math.max(0, appleCornerMs - dt * 1.5);
+            }
+            if (now >= appleBlinkUntil && (appleCornerMs >= 160 || (inCorner && dist < 135))) {
+              blinkAppleEscape(acx, acy, heraCenter, now, true);
+            } else if (spA < 4.5 && dist < 340) {
               const toCx = (W * 0.5) - acx, toCy = (H * 0.5) - acy;
               const toCd = Math.hypot(toCx, toCy) || 1;
               vx += (toCx / toCd) * 2.8 + (-toCy / toCd) * 2.4 * chase.jukeSign;
@@ -9981,8 +10013,13 @@ if ("serviceWorker" in navigator) {
             vx += ux * strength;
             vy += uy * strength;
 
-            const nearWall = x < PAD + 20 || x > window.innerWidth - SIZE - PAD - 20 || y < PAD + 20 || y > window.innerHeight - SIZE - PAD - 20;
-            if (nearWall) {
+            const W0 = window.innerWidth, H0 = window.innerHeight;
+            const nL0 = x <= PAD + 34, nR0 = x >= W0 - SIZE - PAD - 34;
+            const nT0 = y <= PAD + 64, nB0 = y >= H0 - SIZE - PAD - 34;
+            const inCorner0 = (nL0 || nR0) && (nT0 || nB0);
+            if (!isFastThrow && inCorner0 && dist < 130 && now >= appleBlinkUntil) {
+              blinkAppleEscape(acx, acy, c, now, false);
+            } else if (nL0 || nR0 || nT0 || nB0) {
               vx += -uy * 0.85;
               vy += ux * 0.85;
             }
@@ -10087,6 +10124,73 @@ if ("serviceWorker" in navigator) {
     el.style.top = Math.round(cy) + 'px';
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 680);
+  };
+
+  const APPLE_BLINK_LINES = [
+    'هيييه!! حتى التفاحة تسرق الانتقال المكاني الآن؟! هذا غشّ صريح!! 💢🍎',
+    'حاصرتها في الزاوية أخيراً... فاختفت إلى الجهة الأخرى؟! 😤🌀',
+    'من علّم هذه التفاحة حركة الانتقال المكاني؟! تعالي هنا فوراً!! 🐺⚡'
+  ];
+  let appleCornerMs = 0, appleBlinkUntil = 0, appleBlinkLineAt = 0;
+
+  const spawnApplePortal = (cx, cy) => {
+    const el = document.createElement('div');
+    el.className = 'hc-apple-portal';
+    el.style.left = Math.round(cx) + 'px';
+    el.style.top = Math.round(cy) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 440);
+  };
+
+  const blinkAppleEscape = (acx, acy, hc, now, inChase) => {
+    const W = window.innerWidth, H = window.innerHeight;
+    spawnApplePortal(acx, acy);
+    spawnChaseSpark(acx, acy, '🌀');
+
+    const spots = [
+      { x: W * (0.16 + Math.random() * 0.16), y: H * (0.20 + Math.random() * 0.14) },
+      { x: W * (0.68 + Math.random() * 0.16), y: H * (0.20 + Math.random() * 0.14) },
+      { x: W * (0.16 + Math.random() * 0.16), y: H * (0.62 + Math.random() * 0.18) },
+      { x: W * (0.68 + Math.random() * 0.16), y: H * (0.62 + Math.random() * 0.18) }
+    ];
+    let best = spots[0], bestScore = -1;
+    for (const pt of spots) {
+      const dOld = Math.hypot(pt.x - acx, pt.y - acy);
+      const dHera = hc ? Math.hypot(pt.x - hc.x, pt.y - hc.y) : dOld;
+      const score = dHera * 1.2 + dOld * 0.85;
+      if (score > bestScore) { bestScore = score; best = pt; }
+    }
+
+    x = best.x - HALF;
+    y = best.y - HALF;
+    clampPos();
+    const ncx = x + HALF, ncy = y + HALF;
+
+    if (hc) {
+      const ex = ncx - hc.x, ey = ncy - hc.y;
+      const ed = Math.hypot(ex, ey) || 1;
+      vx = (ex / ed) * 6.2;
+      vy = (ey / ed) * 6.2;
+    } else {
+      vx = 0; vy = 0;
+    }
+
+    spawnApplePortal(ncx, ncy);
+    spawnChaseSpark(ncx, ncy, '✨');
+    appleEl.classList.remove('hc-apple-blink');
+    void appleEl.offsetWidth;
+    appleEl.classList.add('hc-apple-blink');
+    setTimeout(() => appleEl.classList.remove('hc-apple-blink'), 350);
+
+    appleCornerMs = 0;
+    appleBlinkUntil = now + 850;
+    try { navigator.vibrate?.([12, 16, 14]); } catch (_) {}
+
+    const api = getApi();
+    if (inChase && api && now - appleBlinkLineAt > 2600) {
+      appleBlinkLineAt = now;
+      api.say(APPLE_BLINK_LINES[Math.floor(Math.random() * APPLE_BLINK_LINES.length)], 2400);
+    }
   };
 
   const clearMagicSnareFX = () => {
