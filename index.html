@@ -9401,6 +9401,7 @@ if ("serviceWorker" in navigator) {
             showFrame(idx);
             if (idx === 7) {
               overlay.classList.add('wolf-surge');
+              if (oMeta && oMeta.peak) captionEl.textContent = pickAwakenLine(oMeta.peak);
               try { navigator.vibrate?.([40, 25, 55]); } catch (_) {}
             } else if (idx === 8) {
               overlay.classList.remove('wolf-surge');
