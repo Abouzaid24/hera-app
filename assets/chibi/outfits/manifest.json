@@ -1,5 +1,5 @@
 {
-  "version": 27,
+  "version": 28,
   "outfits": {
     "w_a0d449b82d63": {
       "ext": "webp",
@@ -227,6 +227,11 @@
         "dizzy",
         "fainted"
       ]
+    },
+    "w_ROSE_ID": {
+      "ext": "webp",
+      "poses": [],
+      "awakened": 12
     }
   }
 }
