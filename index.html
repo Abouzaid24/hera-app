@@ -9228,7 +9228,7 @@ if ("serviceWorker" in navigator) {
     'آآخ... خمس عشرة ثانية من القمر القرمزي أرهقتني... لا تضحك يا زيدون! 🐺'
   ];
   const OUTFIT_AWAKEN_META = {
-    w_TARGET_ID: {
+    w_ca65b6f22850: {
       silentFinale: true,
       awaken: [
         'تحت القلنسوة القرمزية... حتى الوردة تخفي شوكها حتى اللحظة الأخيرة. 🥀',
@@ -9238,9 +9238,13 @@ if ("serviceWorker" in navigator) {
         'الأشواك تشتعل... والبتلات تنقلب عاصفةً لا تُردّ! 🥀⚡',
         'توقّف عن التنفّس لحظة... ذروة الوردة على وشك الانفجار! 🌹'
       ],
-      after: [
+      finale: [
         '...',
         '…'
+      ],
+      after: [
+        'اهدأ يا زيدون... بعد عاصفة الوردة القرمزية، لا يبقى سوى السكون. 🥀',
+        'سكنت البتلات أخيراً... أرأيت كم يبدو الصمت مهيباً بعد الانفجار؟ 🌹'
       ]
     },
     w_d6e5cae8e42a: {
@@ -9450,7 +9454,7 @@ if ("serviceWorker" in navigator) {
               overlay.classList.remove('overload-mode');
               if (oMeta && oMeta.silentFinale) {
                 overlay.classList.remove('brace-mode');
-                captionEl.textContent = pickAwakenLine(oMeta.after || ['…']);
+                captionEl.textContent = pickAwakenLine(oMeta.finale || ['…']);
               } else {
                 overlay.classList.add('brace-mode');
                 try { navigator.vibrate?.([35, 20, 60]); } catch (_) {}
