@@ -7229,6 +7229,48 @@ if ("serviceWorker" in navigator) {
 #hcCrimsonMoonOverlay.brace-mode .hc-cm-hero {
   animation: hc-cm-brace-shake .09s linear infinite;
 }
+#hcAdultFlash {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  width: min(290px, 72vw);
+  height: min(430px, 64vh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center bottom;
+  opacity: 0;
+  transform: scale(0.32) translateY(22px);
+  transition: transform 0.28s cubic-bezier(0.22, 1.26, 0.36, 1), opacity 0.22s ease;
+  will-change: transform, opacity;
+}
+#hcAdultFlash.show {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+#hcAdultFlash.out {
+  opacity: 0;
+  transform: scale(0.36) translateY(18px);
+  transition: transform 0.24s ease-in, opacity 0.22s ease-in;
+}
+#hcAdultFlash::before {
+  content: '';
+  position: absolute;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(220,25,65,0.48) 0%, rgba(160,10,40,0.16) 52%, transparent 74%);
+  filter: blur(14px);
+  z-index: 0;
+}
+#hcAdultFlash img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(225,30,68,0.88)) drop-shadow(0 8px 24px rgba(0,0,0,0.75));
+}
 #hcCrimsonMoonOverlay .hc-cm-hero img.hc-cm-frame {
   position: absolute;
   inset: 0;
@@ -7563,7 +7605,7 @@ if ("serviceWorker" in navigator) {
     'كنتُ أستجمع طاقتي فقط، لم أُغمَ عليّ!'
   ];
 
-  window.__hcApi = { setState: (...a)=>setState(...a), say: (...a)=>say(...a), getState: ()=>curState, dock };
+  window.__hcApi = { setState: (...a)=>setState(...a), say: (...a)=>say(...a), getState: ()=>curState, applyPos: (l,t)=>applyPos(l,t), savePrefs: ()=>savePrefs(), clearDrama: ()=>clearDrama(), getPos: ()=>{ const r = dock.getBoundingClientRect(); return { left: r.left, top: r.top, w: r.width || 100, h: r.height || 100 }; }, dock };
   function say(text, ms = 2600) {
     if (!bubble || !text) return;
     clearTimeout(bubbleTimer);
@@ -7736,13 +7778,19 @@ if ("serviceWorker" in navigator) {
   }, 4000);
 
   // Free drag (touch + mouse) & tap reaction
-  let dragging = false, moved = false;
+  let dragging = false, moved = false, longPressed = false;
+  let longPressTimer = null;
   let startX = 0, startY = 0, origL = 0, origT = 0;
+
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
   stage.addEventListener('pointerdown', (e) => {
     if (e.target === gear || menu.contains(e.target)) return;
+    if (window.__hcStopChase) window.__hcStopChase(false);
     dragging = true;
     moved = false;
+    longPressed = false;
+    clearTimeout(longPressTimer);
     const rect = dock.getBoundingClientRect();
     startX = e.clientX;
     startY = e.clientY;
@@ -7751,6 +7799,15 @@ if ("serviceWorker" in navigator) {
     dock.classList.add('dragging');
     dock.classList.remove('menu-open');
     try { stage.setPointerCapture(e.pointerId); } catch {}
+    longPressTimer = setTimeout(() => {
+      longPressTimer = null;
+      if (!dragging || moved) return;
+      longPressed = true;
+      dragging = false;
+      dock.classList.remove('dragging');
+      try { stage.releasePointerCapture(e.pointerId); } catch {}
+      if (window.__hcAdultFlash) window.__hcAdultFlash();
+    }, 520);
   });
 
   stage.addEventListener('pointermove', (e) => {
@@ -7759,6 +7816,8 @@ if ("serviceWorker" in navigator) {
     const dy = e.clientY - startY;
     if (!moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
       moved = true;
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
       clearDrama();
       setState('walk', { force: true });
     }
@@ -7768,6 +7827,9 @@ if ("serviceWorker" in navigator) {
   });
 
   function endDrag(e) {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+    if (longPressed) { longPressed = false; return; }
     if (!dragging) return;
     dragging = false;
     dock.classList.remove('dragging');
@@ -9181,9 +9243,38 @@ if ("serviceWorker" in navigator) {
       preloadCache.push(im);
     });
   };
+  const getActiveOutfitForAdult = () => {
+    const res = resolveAwakenedSet() || {};
+    const frames = res.frames || [];
+    let oid = res.outfitId || res.id || res.outfit || res.key || '';
+    let ver = '';
+    if (frames[0]) {
+      const mf = frames[0].match(/outfits\/([^/?#]+)\//);
+      if (!oid && mf) oid = mf[1];
+      const mv = frames[0].match(/(\?v=\d+)/);
+      if (mv) ver = mv[1];
+    }
+    if (!oid) {
+      const dockImg = document.querySelector('#hera-chibi-dock img');
+      const src = dockImg ? (dockImg.getAttribute('src') || '') : '';
+      const md = src.match(/outfits\/([^/?#]+)\//);
+      if (md) oid = md[1];
+      const mv = src.match(/(\?v=\d+)/);
+      if (!ver && mv) ver = mv[1];
+    }
+    const candidates = [];
+    if (oid) {
+      candidates.push(`./assets/chibi/outfits/${oid}/adult.webp${ver}`);
+      if (frames[0]) candidates.push(frames[0]);
+    }
+    candidates.push(FALLBACK_HERO);
+    return { oid, candidates };
+  };
+
   const preloadAwakened = () => {
     const resolved = resolveAwakenedSet();
-    preloadUrls(['./assets/chibi/crimson_apple.webp', ...resolved.frames, FALLBACK_HERO]);
+    const adultInfo = getActiveOutfitForAdult();
+    preloadUrls(['./assets/chibi/crimson_apple.webp', adultInfo.candidates[0], ...resolved.frames, FALLBACK_HERO]);
   };
   // تحميل مسبق هادئ لزي الصحوة النشط فقط بعد ثانية ونصف أو عند تبديل الثوب
   setTimeout(preloadAwakened, 1500);
@@ -9584,12 +9675,38 @@ if ("serviceWorker" in navigator) {
         clampPos();
         renderApple();
       } else {
+        const chasing = chaseUntil > 0 && now < chaseUntil;
+        if (chaseUntil > 0 && !chasing) {
+          stopAppleChase(true);
+        }
+
+        if (chasing && c) {
+          const api = getApi();
+          const dock = getDock();
+          if (api && api.getPos && api.applyPos && dock) {
+            const cdx = acx - c.x, cdy = acy - c.y;
+            const cdist = Math.hypot(cdx, cdy) || 1;
+            const stepMove = 3.9 * (dt / 16);
+            if (cdist > 18) {
+              const pos = api.getPos();
+              api.applyPos(pos.left + (cdx / cdist) * stepMove, pos.top + (cdy / cdist) * stepMove);
+            }
+            if (Math.abs(cdx) > 8) dock.classList.toggle('flip-x', cdx < 0);
+            if (api.getState() !== 'walk') api.setState('walk', { force: true, cancelDrama: false });
+            if (now - chaseLineAt > 3300) {
+              chaseLineAt = now;
+              api.say(CHASE_MID_LINES[Math.floor(Math.random() * CHASE_MID_LINES.length)], 2400);
+            }
+          }
+        }
+
         let repelling = false;
-        if (c && now > cooldownUntil) {
-          const dx = acx - c.x, dy = acy - c.y;
+        const cNow = chasing ? getChibiCenter() : c;
+        if (cNow && now > cooldownUntil) {
+          const dx = acx - cNow.x, dy = acy - cNow.y;
           const dist = Math.hypot(dx, dy) || 1;
           const speed = Math.hypot(vx, vy);
-          const isFastThrow = now < thrownUntil && speed > 6.5;
+          const isFastThrow = !chasing && now < thrownUntil && speed > 6.5;
 
           if (isFastThrow && dist < 62) {
             triggerAwakening();
@@ -9597,31 +9714,45 @@ if ("serviceWorker" in navigator) {
             return;
           }
 
-          const repelR = 195;
+          const repelR = chasing ? 255 : 195;
           if (dist < repelR) {
             repelling = true;
             const ux = dx / dist, uy = dy / dist;
-            const strength = Math.pow((repelR - dist) / repelR, 1.35) * (isFastThrow ? 0.55 : 2.35);
+            const strength = chasing
+              ? Math.pow((repelR - dist) / repelR, 1.15) * 4.1
+              : Math.pow((repelR - dist) / repelR, 1.35) * (isFastThrow ? 0.55 : 2.35);
             vx += ux * strength;
             vy += uy * strength;
 
-            const nearWall = x < PAD + 20 || x > window.innerWidth - SIZE - PAD - 20 || y < PAD + 20 || y > window.innerHeight - SIZE - PAD - 20;
+            const margin = chasing ? 42 : 20;
+            const nearWall = x < PAD + margin || x > window.innerWidth - SIZE - PAD - margin || y < PAD + margin + 24 || y > window.innerHeight - SIZE - PAD - margin;
             if (nearWall) {
-              vx += -uy * 0.85;
-              vy += ux * 0.85;
+              vx += -uy * (chasing ? 1.7 : 0.85);
+              vy += ux * (chasing ? 1.7 : 0.85);
+              if (chasing) {
+                const toCx = (window.innerWidth * 0.5) - acx;
+                const toCy = (window.innerHeight * 0.5) - acy;
+                const cd = Math.hypot(toCx, toCy) || 1;
+                vx += (toCx / cd) * 1.1;
+                vy += (toCy / cd) * 1.1;
+              }
             }
 
             const api = getApi();
-            if (api && dist < 150 && now - lastLineAt > 5200 && api.getState() !== 'dizzy' && api.getState() !== 'fainted') {
+            if (!chasing && api && dist < 150 && now - lastLineAt > 5200 && api.getState() !== 'dizzy' && api.getState() !== 'fainted') {
               lastLineAt = now;
               api.say(REPEL_LINES[Math.floor(Math.random() * REPEL_LINES.length)], 2600);
             }
           }
         }
         appleEl.classList.toggle('repelling', repelling);
-        vx *= 0.945;
-        vy *= 0.945;
-        if (Math.hypot(vx, vy) < 0.08) { vx = 0; vy = 0; }
+        const dragF = chasing ? 0.96 : 0.945;
+        vx *= dragF;
+        vy *= dragF;
+        const maxSp = chasing ? 13.5 : 24;
+        const curSp = Math.hypot(vx, vy);
+        if (curSp > maxSp) { vx = (vx / curSp) * maxSp; vy = (vy / curSp) * maxSp; }
+        if (curSp < 0.08) { vx = 0; vy = 0; }
         x += vx * (dt / 16);
         y += vy * (dt / 16);
         clampPos();
@@ -9664,23 +9795,210 @@ if ("serviceWorker" in navigator) {
     setActive(!active);
   });
 
+  const CHASE_START_LINES = [
+    'تعالي هنا أيتها التفاحة الهاربة!! لن تفلتِي مني اليوم! 🍎🐺',
+    'تفرّين مني بالتنافر؟! سأطاردكِ حتى آخر الشاشة! 🐺💨',
+    'زيدون، راقب كيف أصطاد هذه التفاحة العنيدة! 🍎✨'
+  ];
+  const CHASE_MID_LINES = [
+    'توقفي لحظة! لماذا تندفعين بعيداً كلما اقتربت؟! 💢🍎',
+    'تنافر مغناطيسي غشّاش... تعالي إلى هنا فوراً! 🐺💨',
+    'لن تستطيعي الهرب للأبد أيتها التفاحة الماكرة! 🍎🔥'
+  ];
+  const CHASE_END_LINES = [
+    'هاه... هاه... هذه التفاحة أسرع مما ظننت! غشّ مغناطيسي واضح! 😤🍎',
+    'تباً لهذا التنافر... لولا أنني متعبة قليلاً لأمسكتها! 🐺💨',
+    'حسناً فزتِ هذه الجولة أيتها التفاحة... لكن المرة القادمة لن تفلتي! 😏🍎'
+  ];
+  const ADULT_BOAST_LINES = [
+    'أرأيتَ تلك اللمحة يا زيدون؟ جمالٌ وهيبة لا يليقان إلا بسيدة الذئاب القرمزية! ✨🐺',
+    'هه... ثانيةٌ واحدة من هيئتي الكاملة كفيلةٌ بأن تخطف أنفاسك، أليس كذلك؟ 👑✨',
+    'لا تحدّق طويلاً يا زيدون، أعلم أنني الأجمل والأقوى بلا منازع! 🐺❤️',
+    'مجرد تذكير سريع بقوّتي وفتنتي الحقيقية... والآن قدّر هذه العظمة كما يليق! ✨👑',
+    'همف... اعترف أنك ضغطت مطوّلاً فقط لتتأمّل جمالي وهيبتي في هذا الثوب! 😏🌹',
+    'قوّة وجمال وكبرياء... لمحةٌ واحدة تكفي لتتذكّر من الملكة هنا! 👑🐺'
+  ];
+
+  let chaseUntil = 0, chaseLineAt = 0;
+  let appleHoldTimer = null, appleDownX = 0, appleDownY = 0;
+  let adultFlashing = false;
+
+  const stopAppleChase = (timedOut) => {
+    const wasChasing = chaseUntil > 0;
+    chaseUntil = 0;
+    if (!wasChasing) return;
+    const dock = getDock();
+    const api = getApi();
+    if (dock) dock.classList.remove('flip-x');
+    if (api && api.savePrefs) api.savePrefs();
+    if (timedOut && api && phase === 'idle') {
+      api.setState('bored', {
+        force: true,
+        lockMs: 2400,
+        say: CHASE_END_LINES[Math.floor(Math.random() * CHASE_END_LINES.length)],
+        sayMs: 3000
+      });
+    } else if (api && phase === 'idle' && api.getState() === 'walk') {
+      api.setState('idle', { force: true });
+    }
+  };
+  window.__hcStopChase = stopAppleChase;
+
+  const startAppleChase = () => {
+    if (phase !== 'idle' || adultFlashing) return;
+    if (!active) setActive(true);
+    const c = getChibiCenter();
+    if (c) {
+      const dx = (x + HALF) - c.x, dy = (y + HALF) - c.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < 130) {
+        vx = (dx / d) * 9.5;
+        vy = (dy / d) * 9.5;
+      }
+    }
+    const now = performance.now();
+    chaseUntil = now + 7600;
+    chaseLineAt = now;
+    try { navigator.vibrate?.([16, 22, 16]); } catch (_) {}
+    const api = getApi();
+    if (api) {
+      if (api.clearDrama) api.clearDrama();
+      api.setState('walk', { force: true, lockMs: 7800, cancelDrama: false });
+      api.say(CHASE_START_LINES[Math.floor(Math.random() * CHASE_START_LINES.length)], 2600);
+    }
+    lastFrame = 0;
+    if (!rafId) rafId = requestAnimationFrame(step);
+  };
+
+  // ومضة البالغة عند الضغط المطوّل على هيرا الصغيرة
+  let adultFlashEl = document.getElementById('hcAdultFlash');
+  if (!adultFlashEl) {
+    adultFlashEl = document.createElement('div');
+    adultFlashEl.id = 'hcAdultFlash';
+    adultFlashEl.innerHTML = '<img alt="Hera Adult" decoding="async">';
+    document.body.appendChild(adultFlashEl);
+  }
+  const adultFlashImg = adultFlashEl.querySelector('img');
+
+  const triggerAdultFlash = () => {
+    if (adultFlashing || phase !== 'idle') return;
+    stopAppleChase(false);
+    const dock = getDock();
+    const api = getApi();
+    if (!dock) return;
+    adultFlashing = true;
+
+    const { candidates } = getActiveOutfitForAdult();
+    const loadNext = (i) => {
+      if (i >= candidates.length) { adultFlashing = false; return; }
+      const url = candidates[i];
+      const loader = new Image();
+      loader.onload = () => {
+        adultFlashImg.src = url;
+        const c = getChibiCenter() || { x: window.innerWidth * 0.5, y: window.innerHeight * 0.6 };
+        const w = Math.min(290, window.innerWidth * 0.72);
+        const h = Math.min(430, window.innerHeight * 0.64);
+        const left = Math.min(Math.max(8, c.x - w * 0.5), window.innerWidth - w - 8);
+        const top = Math.min(Math.max(44, c.y + 42 - h), window.innerHeight - h - 12);
+        adultFlashEl.style.left = Math.round(left) + 'px';
+        adultFlashEl.style.top = Math.round(top) + 'px';
+        adultFlashEl.classList.remove('out', 'show');
+
+        dock.classList.add('hc-awakened-hide');
+        try { navigator.vibrate?.([18, 25, 32]); } catch (_) {}
+
+        requestAnimationFrame(() => adultFlashEl.classList.add('show'));
+
+        setTimeout(() => {
+          adultFlashEl.classList.remove('show');
+          adultFlashEl.classList.add('out');
+          setTimeout(() => {
+            adultFlashEl.classList.remove('out');
+            dock.classList.remove('hc-awakened-hide');
+            adultFlashing = false;
+            if (api) {
+              const line = ADULT_BOAST_LINES[Math.floor(Math.random() * ADULT_BOAST_LINES.length)];
+              api.setState('speaking', { force: true, lockMs: 2800, say: line, sayMs: 3600 });
+            }
+          }, 240);
+        }, 1550);
+      };
+      loader.onerror = () => loadNext(i + 1);
+      loader.src = url;
+    };
+    loadNext(0);
+  };
+  window.__hcAdultFlash = triggerAdultFlash;
+
+  // ضغط مطوّل على زر التفاحة العلوي (appleHubBtn) لتشغيل المطاردة مباشرةً
+  const hubAppleBtn = document.getElementById('appleHubBtn');
+  if (hubAppleBtn) {
+    let hubHoldTimer = null, hubSX = 0, hubSY = 0, suppressHubClickUntil = 0;
+    hubAppleBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    hubAppleBtn.addEventListener('pointerdown', (e) => {
+      hubSX = e.clientX; hubSY = e.clientY;
+      clearTimeout(hubHoldTimer);
+      hubHoldTimer = setTimeout(() => {
+        hubHoldTimer = null;
+        suppressHubClickUntil = Date.now() + 700;
+        startAppleChase();
+      }, 520);
+    });
+    hubAppleBtn.addEventListener('pointermove', (e) => {
+      if (hubHoldTimer && Math.hypot(e.clientX - hubSX, e.clientY - hubSY) > 10) {
+        clearTimeout(hubHoldTimer); hubHoldTimer = null;
+      }
+    });
+    const cancelHubHold = () => { clearTimeout(hubHoldTimer); hubHoldTimer = null; };
+    hubAppleBtn.addEventListener('pointerup', cancelHubHold);
+    hubAppleBtn.addEventListener('pointercancel', cancelHubHold);
+    hubAppleBtn.addEventListener('click', (e) => {
+      if (Date.now() < suppressHubClickUntil) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
+  appleEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
   appleEl.addEventListener('pointerdown', (e) => {
     if (!active || phase !== 'idle') return;
     e.preventDefault();
     e.stopPropagation();
+    stopAppleChase(false);
     dragging = true;
     pointerId = e.pointerId;
-    px = lastPtrX = e.clientX;
-    py = lastPtrY = e.clientY;
+    appleDownX = px = lastPtrX = e.clientX;
+    appleDownY = py = lastPtrY = e.clientY;
     lastPtrT = performance.now();
     vx = 0; vy = 0; holdPushMs = 0;
     appleEl.classList.add('dragging');
     try { appleEl.setPointerCapture(pointerId); } catch (_) {}
+
+    clearTimeout(appleHoldTimer);
+    appleHoldTimer = setTimeout(() => {
+      appleHoldTimer = null;
+      if (!dragging) return;
+      const c = getChibiCenter();
+      if (c && Math.hypot(px - c.x, py - c.y) < 88) return; // اترك دفع التفاحة داخل هيرا للصحوة
+      dragging = false;
+      const pid = pointerId;
+      pointerId = null;
+      holdPushMs = 0;
+      appleEl.classList.remove('dragging');
+      try { if (pid !== null) appleEl.releasePointerCapture(pid); } catch (_) {}
+      startAppleChase();
+    }, 520);
   });
 
   appleEl.addEventListener('pointermove', (e) => {
     if (!dragging || e.pointerId !== pointerId) return;
     e.preventDefault();
+    if (appleHoldTimer && Math.hypot(e.clientX - appleDownX, e.clientY - appleDownY) > 12) {
+      clearTimeout(appleHoldTimer);
+      appleHoldTimer = null;
+    }
     const now = performance.now();
     const dt = Math.max(8, now - lastPtrT);
     const nvx = ((e.clientX - lastPtrX) / dt) * 16;
@@ -9693,6 +10011,8 @@ if ("serviceWorker" in navigator) {
   });
 
   const endDrag = (e) => {
+    clearTimeout(appleHoldTimer);
+    appleHoldTimer = null;
     if (!dragging || (e && e.pointerId !== pointerId)) return;
     dragging = false;
     pointerId = null;
