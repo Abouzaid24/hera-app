@@ -1366,6 +1366,26 @@ label.flab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
               <button id="killSwitchBtn" class="btn">⛨ إيقاف طارئ</button>
             </div>
           </div>
+          <div id="bingBridgeCard" class="den-card">
+            <div class="card-h"><h3>🌉 جسر Bing وكوكي _U</h3></div>
+            <div class="rule-row"><span>جسر Termux (Pull Mode)</span><span id="bingBridgeStateTag" class="tag-pill">جاري الفحص...</span></div>
+            <div class="rule-row"><span>وضع الرسم عبر Bing</span><span id="bingEnabledTag" class="tag-pill">مفعّل</span></div>
+            <div class="rule-row"><span>كوكي _U المحفوظ</span><span id="bingCookieTag" class="tag-pill">—</span></div>
+            <div style="margin-top:10px;display:flex;gap:6px;align-items:center">
+              <input id="bingCookieInput" type="password" autocomplete="off" spellcheck="false"
+                placeholder="الصق قيمة كوكي _U الجديدة هنا..."
+                style="flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.28);color:inherit;font-size:13px;direction:ltr">
+              <button id="toggleBingMaskBtn" type="button" class="mini-btn" title="إظهار / إخفاء">👁️</button>
+            </div>
+            <div class="toolbar" style="margin-top:10px">
+              <button id="saveBingCookieBtn" type="button" class="btn gold">💾 حفظ ومزامنة الكوكي</button>
+              <button id="toggleBingEnabledBtn" type="button" class="btn sec">🔁 تعطيل Bing مؤقتاً</button>
+              <button id="refreshBingStatusBtn" type="button" class="btn sec">🔄 تحديث الحالة</button>
+            </div>
+            <div id="bingBridgeNote" style="margin-top:8px;font-size:12px;opacity:.78;line-height:1.6">
+              يُحفظ الكوكي في Railway ويتزامن تلقائياً مع جسر Termux (<code>b on</code> / <code>b off</code>) خلال ثوانٍ للعمل في الخلفية أثناء الحلم وواتساب.
+            </div>
+          </div>
           <div class="den-card">
             <div class="card-h"><h3>📜 قواعد الأمان وسجل التدقيق</h3></div>
             <div class="rule-row"><span>قراءة الملفات المصرح بها</span><span class="tag-pill">آمن • فوري</span></div>
@@ -10481,6 +10501,135 @@ if ("serviceWorker" in navigator) {
   appleEl.addEventListener('pointerup', endDrag);
   appleEl.addEventListener('pointercancel', endDrag);
   window.addEventListener('resize', () => { if (active) { clampPos(); renderApple(); } });
+})();
+</script>
+
+<script id="heraBingBridgePwaScript">
+(function () {
+  let _bingEnabled = true;
+
+  function _setPill(el, text, isRuby) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('ruby', !!isRuby);
+  }
+
+  async function refreshBingBridgeStatus(silent = true) {
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    if (!base) return;
+    try {
+      const r = await fetch(base + '/api/bing_bridge/status', {
+        headers: typeof authHeaders === 'function' ? authHeaders() : {}
+      });
+      if (!r.ok) {
+        _setPill($('bingBridgeStateTag'), r.status === 401 ? 'Token غير صحيح' : ('HTTP ' + r.status), true);
+        if (!silent) toast('تعذّر جلب حالة جسر Bing (' + r.status + ')');
+        return;
+      }
+      const d = await r.json();
+      _bingEnabled = d.enabled !== false;
+
+      if (d.online) {
+        const ageTxt = (typeof d.heartbeat_age === 'number') ? ` (${d.heartbeat_age}s)` : '';
+        _setPill($('bingBridgeStateTag'), 'متصل 🟢' + ageTxt, false);
+      } else {
+        _setPill($('bingBridgeStateTag'), 'منفصل 🔴 (شغّل b on)', true);
+      }
+
+      _setPill($('bingEnabledTag'), _bingEnabled ? 'Bing أساسي' : 'Cloudflare مؤقتاً', !_bingEnabled);
+      const tbtn = $('toggleBingEnabledBtn');
+      if (tbtn) tbtn.textContent = _bingEnabled ? '🔁 تحويل لـ Cloudflare' : '🔁 تفعيل Bing';
+
+      if (d.cookie_set) {
+        const dt = d.cookie_updated_at
+          ? new Date(d.cookie_updated_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : 'من البيئة';
+        _setPill($('bingCookieTag'), `محفوظ (${d.cookie_len} حرف • ${dt})`, false);
+      } else {
+        _setPill($('bingCookieTag'), 'غير مضبوط', true);
+      }
+      if (!silent) toast('تم تحديث حالة جسر Bing');
+    } catch (err) {
+      _setPill($('bingBridgeStateTag'), 'تعذّر الاتصال', true);
+      if (!silent) toast('تعذّر الاتصال بالسيرفر لفحص الجسر');
+    }
+  }
+
+  async function saveBingCookieFromPwa() {
+    const inp = $('bingCookieInput');
+    const val = (inp ? inp.value : '').trim();
+    if (val.length < 20) {
+      toast('الصق قيمة كوكي _U الصحيحة أولاً');
+      return;
+    }
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    if (!base) { toast('حدد رابط السيرفر أولاً'); return; }
+    const btn = $('saveBingCookieBtn');
+    if (btn) btn.disabled = true;
+    try {
+      const r = await fetch(base + '/api/bing_bridge/config', {
+        method: 'POST',
+        headers: typeof authHeaders === 'function'
+          ? authHeaders({ 'Content-Type': 'application/json' })
+          : { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cookie_u: val })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) {
+        toast(d.error || ('فشل حفظ الكوكي (' + r.status + ')'));
+        return;
+      }
+      if (inp) inp.value = '';
+      toast('✅ تم حفظ الكوكي ومزامنته مع السيرفر وجسر Termux');
+      await refreshBingBridgeStatus(true);
+    } catch (err) {
+      toast('خطأ شبكة أثناء حفظ الكوكي');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function toggleBingEnabledFromPwa() {
+    const base = typeof activeUrl === 'function' ? activeUrl() : '';
+    if (!base) return;
+    const nextVal = !_bingEnabled;
+    const btn = $('toggleBingEnabledBtn');
+    if (btn) btn.disabled = true;
+    try {
+      const r = await fetch(base + '/api/bing_bridge/config', {
+        method: 'POST',
+        headers: typeof authHeaders === 'function'
+          ? authHeaders({ 'Content-Type': 'application/json' })
+          : { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: nextVal })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) {
+        toast(d.error || ('فشل تغيير الوضع (' + r.status + ')'));
+        return;
+      }
+      toast(nextVal ? '✅ تم تفعيل الرسم عبر Bing' : '☁️ تم التحويل مؤقتاً إلى Cloudflare');
+      await refreshBingBridgeStatus(true);
+    } catch (err) {
+      toast('خطأ شبكة أثناء تحديث الوضع');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    $('saveBingCookieBtn')?.addEventListener('click', saveBingCookieFromPwa);
+    $('toggleBingEnabledBtn')?.addEventListener('click', toggleBingEnabledFromPwa);
+    $('refreshBingStatusBtn')?.addEventListener('click', () => refreshBingBridgeStatus(false));
+    $('toggleBingMaskBtn')?.addEventListener('click', () => {
+      const inp = $('bingCookieInput');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+    setTimeout(() => refreshBingBridgeStatus(true), 900);
+    setInterval(() => {
+      if (document.visibilityState === 'visible') refreshBingBridgeStatus(true);
+    }, 30000);
+  });
 })();
 </script>
 </body>
