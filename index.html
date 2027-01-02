@@ -2488,9 +2488,15 @@ function openWardrobeForm(item = null, currentImgSrc = LOGO_SRC) {
 $('wfFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   $('wfMsg').textContent = 'جارٍ ضغط الصورة محلياً...';
-  const blob = await compressImageFile(f, 1024, 0.84);
-  state.pendingBlob = blob; $('wfPreview').src = URL.createObjectURL(blob);
-  $('wfMsg').textContent = `جاهزة للرفع (${Math.round(blob.size / 1024)} KB)`;
+  try {
+    const blob = await compressImageFile(f, 1024, 0.84);
+    state.pendingBlob = blob instanceof Blob ? blob : f;
+    $('wfPreview').src = URL.createObjectURL(state.pendingBlob);
+    $('wfMsg').textContent = `جاهزة للرفع (${Math.round(state.pendingBlob.size / 1024)} KB)`;
+  } catch (err) {
+    state.pendingBlob = f;
+    $('wfMsg').textContent = 'خطأ في الضغط: ' + err.message;
+  }
 };
 $('wfSaveBtn').onclick = async () => {
   const base = activeUrl(), iid = $('wfItemId').value.trim(), title = $('wfName').value.trim();
@@ -2927,7 +2933,7 @@ function renderAttachPreview() {
   updateInputIcon();
 }
 
-function compressImageFile(file) {
+function compressImageToDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('تعذّر قراءة الصورة'));
@@ -2958,7 +2964,7 @@ async function handlePickedImage(file) {
   if (!file) return;
   toggleAttachMenu(false);
   try {
-    const dataUrl = await compressImageFile(file);
+    const dataUrl = await compressImageToDataUrl(file);
     pendingAttach = {type: 'image', dataUrl, name: file.name || 'صورة', saveVisual: false};
     renderAttachPreview();
   } catch (e) { toast('تعذّر تجهيز الصورة.'); }
